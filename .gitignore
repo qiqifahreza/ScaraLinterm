@@ -1,0 +1,70 @@
+# Built application files
+*.apk
+*.ap_
+*.aab
+*.dex
+
+# ART / Dalvik & Java bytecode
+*.class
+
+# Generated & build outputs
+bin/
+gen/
+out/
+release/
+build/
+app/build/
+.gradle/
+.kotlin/
+/app/release/
+/app/debug/
+
+# Local SDK path & machine-specific config (DO NOT PUSH)
+local.properties
+
+# R8 / ProGuard generated mappings & crash dumps
+proguard/
+mapping/
+*.hprof
+*.log
+
+# Android Studio / IntelliJ workspace files
+*.iml
+.idea/
+misc.xml
+deploymentTargetSelector.xml
+*.ipr
+*.iws
+.navigation/
+captures/
+
+# Keystores & signing secrets (NEVER COMMIT!)
+*.jks
+*.keystore
+keystore.properties
+*.p12
+*.pem
+*.key
+
+# NDK / CMake native build cache
+.externalNativeBuild/
+.cxx/
+
+# OS / Editor junk & local Linux rootfs / VM test files
+.DS_Store
+Thumbs.db
+*~
+*.swp
+*.tar.xz
+*.tgz
+*.snap
+*.qcow2
+*.img
+
+# Local Debian rootfs copies, exports, and test data
+/debian-trixie/
+/debian-trixie_tmp/
+/rootfs/
+*.db
+*.db-shm
+*.db-wal

@@ -1,0 +1,5 @@
+-keep class com.termux.** { *; }
+-dontwarn com.termux.**
+-keep class com.rootterm.launcher.shell.ShizukuShellService { *; }
+-keep class com.rootterm.launcher.IShizukuShellService** { *; }
+-keep class rikka.shizuku.** { *; }
