@@ -16,8 +16,6 @@ enum class ShellMode {
 class ShellManager {
 
     companion object {
-        const val SYSTEMD_PID_FILE = "/data/local/debian-trixie-systemd.pid"
-
         fun findSuPath(): String? {
             val candidates = listOf(
                 "/system/bin/su",
@@ -29,11 +27,6 @@ class ShellManager {
                 "/vendor/bin/su"
             )
             return candidates.firstOrNull { File(it).exists() }
-        }
-
-        fun getSuMasterCmd(): Array<String> {
-            val su = findSuPath() ?: "su"
-            return arrayOf(su, "-mm")
         }
     }
 
@@ -117,13 +110,53 @@ class ShellManager {
         found.ifEmpty { "not installed" }
     }
 
+    suspend fun detectForegroundCommandForPid(shellPid: Int): String? = withContext(Dispatchers.IO) {
+        if (shellPid <= 0) return@withContext null
+        val ignoreBins = setOf("sh", "mksh", "su", "ksud", "bash", "zsh", "ash", "enter-shell", "ps")
+        try {
+            val su = findSuPath()
+            val cmd = "ps -eo pid,ppid,comm 2>/dev/null"
+            val proc = if (su != null) ProcessBuilder(su, "-c", cmd).start() else ProcessBuilder("/system/bin/sh", "-c", cmd).start()
+            val lines = proc.inputStream.bufferedReader().readLines()
+            proc.waitFor()
+
+            val children = HashMap<Int, MutableList<Pair<Int, String>>>()
+            for (line in lines.drop(1)) {
+                val parts = line.trim().split(Regex("\\s+"), limit = 3)
+                if (parts.size == 3) {
+                    val pid = parts[0].toIntOrNull() ?: continue
+                    val ppid = parts[1].toIntOrNull() ?: continue
+                    val comm = parts[2].trim().substringAfterLast('/')
+                    children.getOrPut(ppid) { mutableListOf() }.add(pid to comm)
+                }
+            }
+
+            val queue = ArrayDeque<Int>()
+            queue.add(shellPid)
+            var activeCmd: String? = null
+            var steps = 0
+            while (queue.isNotEmpty() && steps < 40) {
+                steps++
+                val cur = queue.removeFirst()
+                for ((cpid, comm) in children[cur].orEmpty()) {
+                    if (comm !in ignoreBins && comm.isNotBlank()) {
+                        activeCmd = comm
+                    }
+                    queue.add(cpid)
+                }
+            }
+            activeCmd
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     suspend fun checkRootAvailable(): Boolean = withContext(Dispatchers.IO) {
         val candidates = listOfNotNull("su", findSuPath()).distinct()
         for (bin in candidates) {
             try {
-                val p = ProcessBuilder(bin, "-c", "id").start()
-                val out = p.inputStream.bufferedReader().readText()
-                if (p.waitFor() == 0 && out.contains("uid=0")) {
+                val (ok, out) = runBounded(ProcessBuilder(bin, "-c", "id"))
+                if (ok && out.contains("uid=0")) {
                     return@withContext true
                 }
             } catch (_: Exception) {
@@ -132,91 +165,65 @@ class ShellManager {
         false
     }
 
-    fun prepareShizukuInitScript(context: Context): File {
+    fun prepareShizukuInitScript(context: Context, bridgeToken: String): File {
         val f = File(context.filesDir, "shizuku_env.sh")
         val port = AndroidBridgeServer.PORT
-        val bridgeToken = AndroidBridgeServer.sessionToken
         val d = '$'
         val content = """
             export PS1='adb:${d}PWD ${d} '
             adb_bridge() {
                 if command -v nc >/dev/null 2>&1; then
-                    printf '%s|%s\n' '$bridgeToken' "${d}*" | nc 127.0.0.1 $port
+                    printf '%s|%s\n' "$bridgeToken" "${d}*" | nc 127.0.0.1 $port
                 elif [ -x /system/bin/toybox ]; then
-                    printf '%s|%s\n' '$bridgeToken' "${d}*" | /system/bin/toybox nc 127.0.0.1 $port
+                    printf '%s|%s\n' "$bridgeToken" "${d}*" | /system/bin/toybox nc 127.0.0.1 $port
                 else
                     echo "[ERROR] toybox nc not available"
                 fi
             }
-            for c in pm am cmd dumpsys settings wm input svc logcat getprop setprop; do
-                eval "${d}c() { adb_bridge \"${d}c ${d}*\"; }"
-            done
-            adb() { adb_bridge "${d}*"; }
+            pm() { adb_bridge "pm ${d}*"; }
+            am() { adb_bridge "am ${d}*"; }
+            cmd() { adb_bridge "cmd ${d}*"; }
+            dumpsys() { adb_bridge "dumpsys ${d}*"; }
+            settings() { adb_bridge "settings ${d}*"; }
+            getprop() { adb_bridge "getprop ${d}*"; }
+            wm() { adb_bridge "wm ${d}*"; }
+            input() { adb_bridge "input ${d}*"; }
+            logcat() { adb_bridge "logcat ${d}*"; }
             apps() { adb_bridge "__OPEN_APPS__"; }
         """.trimIndent()
         f.writeText(content)
         return f
     }
 
-    fun buildPtyArgs(mode: ShellMode, context: Context): Pair<String, Array<String>> {
+    fun buildPtyArgs(mode: ShellMode, context: Context, bridgeToken: String, command: String? = null, monitor: String? = null): Pair<String, Array<String>> {
         val su = findSuPath() ?: "su"
-        val rootfs = DebianChrootManager.ROOTFS_DIR
+        if (monitor != null) {
+            require(monitor in setOf("top", "btop", "htop"))
+            // Host PID namespace only for this PTY. Android AID_READPROC, no root or saved capabilities.
+            val cmd = "exec chroot ${DebianChrootManager.ROOTFS_DIR} /usr/bin/setpriv " +
+                "--reuid=65534 --regid=65534 --groups=3009 --no-new-privs " +
+                "/usr/bin/env -i HOME=/nonexistent PATH=/usr/bin:/bin LANG=C.UTF-8 TERM=xterm-256color /usr/bin/$monitor"
+            return su to arrayOf("su", "-mm", "-c", cmd)
+        }
         return when (mode) {
             ShellMode.DEBIAN -> {
-                val d = '$'
-                val script = """
-                    if [ ! -x $rootfs/usr/bin/unshare ] || [ ! -x $rootfs/usr/bin/setpriv ]; then
-                        echo "[ERROR] Debian needs util-linux (unshare and setpriv)."
-                        exit 1
-                    fi
-                    exec chroot $rootfs /usr/bin/unshare --mount --fork /bin/sh -c '
-                        set -eu
-                        PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-                        export PATH
-                        for path in /dev /proc /sys /tmp /run; do
-                            [ ! -L "${d}path" ] && [ -d "${d}path" ] || {
-                                echo "Unsafe or missing Debian mountpoint: ${d}path" >&2
-                                exit 1
-                            }
-                        done
-                        mount --make-rprivate / || exit 1
-                        mount -t proc -o nosuid,nodev,noexec proc /proc || exit 1
-                        mount -t tmpfs -o mode=755,nosuid tmpfs /dev || exit 1
-                        mkdir -p /dev/pts /dev/shm || exit 1
-                        mknod -m 666 /dev/null c 1 3 || exit 1
-                        mknod -m 666 /dev/zero c 1 5 || exit 1
-                        mknod -m 666 /dev/random c 1 8 || exit 1
-                        mknod -m 666 /dev/urandom c 1 9 || exit 1
-                        mknod -m 666 /dev/tty c 5 0 || exit 1
-                        mount -t devpts -o newinstance,mode=0620,ptmxmode=0666 devpts /dev/pts || exit 1
-                        ln -sf pts/ptmx /dev/ptmx
-                        ln -sf /proc/self/fd /dev/fd
-                        ln -sf /proc/self/fd/0 /dev/stdin
-                        ln -sf /proc/self/fd/1 /dev/stdout
-                        ln -sf /proc/self/fd/2 /dev/stderr
-                        mount -t tmpfs -o mode=1777,nosuid,nodev,size=32M tmpfs /dev/shm || exit 1
-                        mount -t sysfs -o ro,nosuid,nodev,noexec sysfs /sys || exit 1
-                        mount --bind /proc/sys /proc/sys || exit 1
-                        mount -o remount,bind,ro /proc/sys || exit 1
-                        mount -t tmpfs -o mode=1777,nosuid,nodev,size=128M tmpfs /tmp || exit 1
-                        exec /usr/bin/setpriv --bounding-set=-sys_boot,-sys_admin \
-                            /usr/bin/env -i HOME=/root USER=root TERM=xterm-256color \
-                            COLORTERM=truecolor LANG=C.UTF-8 DISPLAY=:1 \
-                            PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
-                            /usr/local/bin/enter-shell
-                    '
-                """.trimIndent()
-                su to arrayOf("su", "-mm", "-c", script)
+                val argument = command?.let { " '" + it.replace("'", "'\\''") + "'" }.orEmpty()
+                val chrootCmd = "${DebianChrootManager.ENTER} /usr/bin/env -i HOME=/root USER=root TERM=xterm-256color COLORTERM=truecolor LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin /usr/local/bin/enter-shell$argument"
+                su to arrayOf("su", "-mm", "-c", chrootCmd)
             }
             ShellMode.ANDROID_ROOT -> {
                 su to arrayOf("su", "-mm")
             }
             ShellMode.SHIZUKU_ADB -> {
-                val envScript = prepareShizukuInitScript(context)
+                val envScript = prepareShizukuInitScript(context, bridgeToken)
                 "/system/bin/sh" to arrayOf("/system/bin/sh", "-c", "ENV='${envScript.absolutePath}' exec /system/bin/sh -i")
             }
             ShellMode.ANDROID_USER -> {
-                "/system/bin/sh" to arrayOf("/system/bin/sh", "-i")
+                val f = File(context.filesDir, "user_sh_env.sh")
+                val d = '$'
+                val escSeq = "\\033]0;__RT_IDLE__\\007"
+                f.writeText("export PS1='${d}(printf \"$escSeq\"):${d}PWD ${d} '\n")
+                "/system/bin/sh" to arrayOf("/system/bin/sh", "-c", "ENV='${f.absolutePath}' exec /system/bin/sh -i")
             }
         }
     }
@@ -224,12 +231,7 @@ class ShellManager {
     suspend fun runRootQuick(command: String): Pair<Boolean, String> = withContext(Dispatchers.IO) {
         try {
             val su = findSuPath() ?: "su"
-            val p = ProcessBuilder(su, "-mm", "-c", command).start()
-            val out = p.inputStream.bufferedReader().readText().trim()
-            val err = p.errorStream.bufferedReader().readText().trim()
-            val ok = p.waitFor() == 0
-            val msg = listOf(out, err).filter { it.isNotEmpty() }.joinToString("\n")
-            ok to msg
+            runBounded(ProcessBuilder(su, "-mm", "-c", command))
         } catch (e: Exception) {
             false to (e.message ?: "Root command error")
         }
@@ -249,28 +251,38 @@ class ShellManager {
     }
 
     suspend fun lockScreen(shizukuManager: ShizukuManager): Boolean =
-        runPrivilegedCommand("input keyevent 26", shizukuManager).first
+        runPrivilegedCommand("input keyevent 223 || input keyevent 26", shizukuManager).first
 
-    private fun sanitizePackageName(packageName: String): String? {
-        val trimmed = packageName.trim()
-        return if (trimmed.isNotEmpty() && trimmed.matches(Regex("^[A-Za-z0-9._]+$"))) trimmed else null
+    suspend fun sleepScreen(shizukuManager: ShizukuManager): Boolean =
+        runPrivilegedCommand("input keyevent 223", shizukuManager).first
+
+    suspend fun rebootHost(mode: String? = null): Pair<Boolean, String> {
+        if (!checkRootAvailable()) return false to "Host reboot requires root access."
+        val safeMode = mode?.trim()?.lowercase().orEmpty()
+        if (safeMode.isNotEmpty() && safeMode !in setOf("recovery", "bootloader", "fastboot")) {
+            return false to "Unsupported reboot target '$safeMode'."
+        }
+        val cmd = if (safeMode.isEmpty()) "svc power reboot || /system/bin/reboot" else "svc power reboot $safeMode || /system/bin/reboot $safeMode"
+        return runRootQuick(cmd)
+    }
+
+    suspend fun shutdownHost(): Pair<Boolean, String> {
+        if (!checkRootAvailable()) return false to "Host shutdown requires root access."
+        return runRootQuick("svc power shutdown || /system/bin/reboot -p")
     }
 
     suspend fun forceStopApp(packageName: String, shizukuManager: ShizukuManager): Pair<Boolean, String> {
-        val safePkg = sanitizePackageName(packageName) ?: return false to "Invalid package name"
-        val (ok, msg) = runPrivilegedCommand("am force-stop $safePkg", shizukuManager)
-        return ok to (msg.ifBlank { "Force stopped $safePkg" })
+        val (ok, msg) = runPrivilegedCommand("am force-stop $packageName", shizukuManager)
+        return ok to stopMessage(ok, msg, packageName)
     }
 
     suspend fun freezeApp(packageName: String, shizukuManager: ShizukuManager): Pair<Boolean, String> {
-        val safePkg = sanitizePackageName(packageName) ?: return false to "Invalid package name"
-        val (ok, msg) = runPrivilegedCommand("pm disable-user --user 0 $safePkg", shizukuManager)
-        return ok to (msg.ifBlank { if (ok) "Frozen $safePkg" else "Failed to freeze $safePkg" })
+        val (ok, msg) = runPrivilegedCommand("pm disable-user --user ${android.os.Process.myUid() / 100_000} $packageName", shizukuManager)
+        return ok to (msg.ifBlank { if (ok) "Frozen $packageName" else "Failed to freeze $packageName" })
     }
 
     suspend fun unfreezeApp(packageName: String, shizukuManager: ShizukuManager): Pair<Boolean, String> {
-        val safePkg = sanitizePackageName(packageName) ?: return false to "Invalid package name"
-        val (ok, msg) = runPrivilegedCommand("pm enable $safePkg", shizukuManager)
-        return ok to (msg.ifBlank { if (ok) "Unfrozen $safePkg" else "Failed to unfreeze $safePkg" })
+        val (ok, msg) = runPrivilegedCommand("pm enable --user ${android.os.Process.myUid() / 100_000} $packageName", shizukuManager)
+        return ok to (msg.ifBlank { if (ok) "Unfrozen $packageName" else "Failed to unfreeze $packageName" })
     }
 }

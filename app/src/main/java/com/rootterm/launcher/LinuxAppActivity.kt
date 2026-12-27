@@ -14,11 +14,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -32,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -41,10 +41,7 @@ import androidx.lifecycle.lifecycleScope
 import com.rootterm.launcher.data.LinuxWindowRegistry
 import com.rootterm.launcher.shell.DebianChrootManager
 import com.rootterm.launcher.ui.NativeVncSurfaceView
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -58,7 +55,6 @@ class LinuxAppActivity : ComponentActivity() {
     }
 
     private lateinit var debianManager: DebianChrootManager
-    private val cleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var displayNum: Int = 1
     private var lastTargetW = 0
     private var lastTargetH = 0
@@ -83,7 +79,6 @@ class LinuxAppActivity : ComponentActivity() {
         setContent {
             var showBar by remember { mutableStateOf(true) }
             var surfaceRef by remember { mutableStateOf<NativeVncSurfaceView?>(null) }
-
             val imeBottomPx = WindowInsets.ime.getBottom(LocalDensity.current)
 
             Box(
@@ -132,15 +127,9 @@ class LinuxAppActivity : ComponentActivity() {
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        MiniChip("KEY", Color(0xFFFFD740)) {
-                            surfaceRef?.toggleSoftKeyboard()
-                        }
-                        MiniChip("×", Color(0xFFFF5252)) {
-                            closeLinuxWindow()
-                        }
-                        MiniChip("▾", Color.LightGray) {
-                            showBar = false
-                        }
+                        MiniChip("KEY", Color(0xFFFFD740)) { surfaceRef?.toggleSoftKeyboard() }
+                        MiniChip("×", Color(0xFFFF5252)) { closeLinuxWindow() }
+                        MiniChip("▾", Color.LightGray) { showBar = false }
                     }
                 } else {
                     Box(
@@ -180,7 +169,7 @@ class LinuxAppActivity : ComponentActivity() {
     }
 
     override fun onPause() {
-        cleanupScope.launch {
+        lifecycleScope.launch {
             debianManager.setPerformanceBoost(enabled = false, displayNum = null)
         }
         super.onPause()
@@ -213,10 +202,10 @@ class LinuxAppActivity : ComponentActivity() {
     }
 
     private fun closeLinuxWindow() {
-        cleanupScope.launch {
-            debianManager.stopDisplay(displayNum)
+        lifecycleScope.launch {
+            if (debianManager.stopDisplay(displayNum)) finishAndRemoveTask()
+            else android.widget.Toast.makeText(this@LinuxAppActivity, "Close failed. Please retry.", android.widget.Toast.LENGTH_LONG).show()
         }
-        finishAndRemoveTask()
     }
 }
 
@@ -230,12 +219,6 @@ private fun MiniChip(label: String, color: Color, onClick: () -> Unit) {
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 4.dp)
     ) {
-        Text(
-            text = label,
-            color = color,
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Bold,
-            fontSize = 10.sp
-        )
+        Text(label, color = color, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 10.sp)
     }
 }

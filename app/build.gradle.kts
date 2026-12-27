@@ -1,26 +1,38 @@
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
 android {
     namespace = "com.rootterm.launcher"
-    compileSdk = 35
+    compileSdk = 37
+    androidResources { noCompress += "tgz" }
 
     defaultConfig {
         applicationId = "com.rootterm.launcher"
         minSdk = 31
-        targetSdk = 35
-        versionCode = 2
-        versionName = "1.2.0"
+        targetSdk = 37
+        versionCode = 3
+        versionName = "1.3.0"
     }
 
+    ndkVersion = "28.2.13676358"
+    externalNativeBuild.ndkBuild.path = file("src/main/jni/Android.mk")
+
+    val releaseStore = providers.environmentVariable("ROOTTERM_KEYSTORE").orNull
+    if (releaseStore != null) {
+        signingConfigs.create("distribution") {
+            storeFile = file(releaseStore)
+            storePassword = providers.environmentVariable("ROOTTERM_STORE_PASSWORD").get()
+            keyAlias = providers.environmentVariable("ROOTTERM_KEY_ALIAS").get()
+            keyPassword = providers.environmentVariable("ROOTTERM_KEY_PASSWORD").get()
+        }
+    }
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("distribution")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -33,34 +45,40 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
-
     buildFeatures {
         compose = true
         aidl = true
     }
 }
 
+// The upstream AAR contains Java classes and obsolete JNI binaries only.
+// Use its classes alongside our NDK-built libtermux.so on every ABI.
+val emulatorArchive = configurations.create("emulatorArchive") { isTransitive = false }
+val extractEmulator = tasks.register<Sync>("extractEmulator") {
+    from(emulatorArchive.elements.map { zipTree(it.single().asFile) }) { include("classes.jar") }
+    into(layout.buildDirectory.dir("emulator"))
+}
+
 dependencies {
+    add(emulatorArchive.name, "com.termux.termux-app:terminal-emulator:0.118.0@aar")
+    implementation(files(layout.buildDirectory.file("emulator/classes.jar")).builtBy(extractEmulator))
+    testImplementation("junit:junit:4.13.2")
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
     implementation(composeBom)
 
-    implementation("androidx.core:core-ktx:1.15.0")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
-    implementation("androidx.activity:activity-compose:1.9.3")
+    implementation("androidx.core:core-ktx:1.20.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.1")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
+    implementation("androidx.activity:activity-compose:1.13.1")
 
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-core")
 
-    // Real PTY & VT100/xterm-256color Terminal Emulator (Termux)
-    implementation("com.termux.termux-app:terminal-view:0.118.0")
-
-    // Shizuku API & Provider (ADB Shell UID 2000 support without Root)
+    implementation("com.termux.termux-app:terminal-view:0.118.0") {
+        exclude(group = "com.termux.termux-app", module = "terminal-emulator")
+    }
     implementation("dev.rikka.shizuku:api:13.1.5")
     implementation("dev.rikka.shizuku:provider:13.1.5")
 }

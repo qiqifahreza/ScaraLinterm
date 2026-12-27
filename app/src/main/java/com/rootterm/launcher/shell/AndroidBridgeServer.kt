@@ -1,30 +1,45 @@
 package com.rootterm.launcher.shell
 
+import com.rootterm.launcher.data.ServiceAutostartDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
-import java.util.UUID
+import java.security.SecureRandom
 
 class AndroidBridgeServer(
     private val scope: CoroutineScope,
     private val shizukuManager: ShizukuManager,
+    private val serviceDb: ServiceAutostartDatabase,
     private val onTryLaunchApp: (String) -> String?,
     private val onOpenDrawer: () -> Unit,
+    private val onMonitor: (String) -> Unit,
+    private val onGuiArgs: (String, String) -> Unit,
     private val onOpenDesktop: (String?) -> Unit,
-    private val onStopDesktop: () -> Unit,
     private val onSetupGui: () -> Unit,
-    private val onServiceAutostartRequest: suspend (String, String?) -> Pair<Int, String>
+    private val onServicesChanged: () -> Unit,
+    private val onRefreshEnvironment: () -> String,
+    private val onLockOrSleep: () -> Boolean,
+    private val onHostReboot: (String?) -> Pair<Boolean, String>,
+    private val onHostShutdown: () -> Pair<Boolean, String>
 ) {
     companion object {
         const val PORT = 47392
-        val sessionToken: String = UUID.randomUUID().toString().replace("-", "")
+        private val ALLOWED_ANDROID_CMDS = setOf(
+            "pm", "am", "cmd", "dumpsys", "settings", "getprop", "wm", "input", "logcat"
+        )
+    }
+
+    val sessionToken: String = ByteArray(16).let { bytes ->
+        SecureRandom().nextBytes(bytes)
+        bytes.joinToString("") { "%02x".format(it) }
     }
 
     private var serverSocket: ServerSocket? = null
@@ -51,41 +66,76 @@ class AndroidBridgeServer(
         }
     }
 
-    private suspend fun handleClient(socket: Socket) {
+    private fun handleClient(socket: Socket) {
         socket.use { sock ->
             try {
                 val reader = BufferedReader(InputStreamReader(sock.getInputStream()))
-                val rawPacket = reader.readLine() ?: return
+                val rawLine = reader.readLine()?.trim() ?: return
                 val out = sock.getOutputStream()
 
-                val expectedPrefix = "$sessionToken|"
-                if (!rawPacket.startsWith(expectedPrefix)) {
-                    out.write("[ERROR] Unauthorized bridge request\n".toByteArray())
+                val sep = rawLine.indexOf('|')
+                if (sep == -1) {
+                    out.write("[ERROR] Missing bridge session token\n".toByteArray())
                     out.flush()
                     return
                 }
-                val rawLine = rawPacket.removePrefix(expectedPrefix).trim()
-                if (rawLine.isEmpty()) return
+                val token = rawLine.substring(0, sep)
+                val payload = rawLine.substring(sep + 1).trim()
+                if (token != sessionToken) {
+                    out.write("[ERROR] Invalid bridge session token\n".toByteArray())
+                    out.flush()
+                    return
+                }
 
                 when {
-                    rawLine == "__OPEN_APPS__" -> {
+                    payload == "__OPEN_APPS__" -> {
                         scope.launch(Dispatchers.Main) { onOpenDrawer() }
                     }
-                    rawLine == "__WM_OPEN__" -> {
+                    payload.startsWith("__MONITOR__ ") -> {
+                        val name = payload.substringAfter(' ')
+                        if (name in setOf("top", "btop", "htop")) scope.launch(Dispatchers.Main) { onMonitor(name) }
+                    }
+                    payload.startsWith("__GUI_ARGV__ ") -> {
+                        val request = GuiRequest.decode(payload.substringAfter(' ')) ?: return
+                        scope.launch(Dispatchers.Main) { onGuiArgs(request.name, request.command) }
+                    }
+                    payload == "__WM_OPEN__" -> {
                         scope.launch(Dispatchers.Main) { onOpenDesktop(null) }
                     }
-                    rawLine.startsWith("__WM_OPEN__ ") -> {
-                        val cmd = rawLine.removePrefix("__WM_OPEN__ ").trim()
+                    payload.startsWith("__WM_OPEN__ ") -> {
+                        val cmd = payload.removePrefix("__WM_OPEN__ ").trim()
                         scope.launch(Dispatchers.Main) { onOpenDesktop(cmd) }
                     }
-                    rawLine == "__WM_STOP__" -> {
-                        scope.launch(Dispatchers.Main) { onStopDesktop() }
-                    }
-                    rawLine == "__SETUP_GUI__" -> {
+                    payload == "__SETUP_GUI__" -> {
                         scope.launch(Dispatchers.Main) { onSetupGui() }
                     }
-                    rawLine.startsWith("__TRY_APP__ ") -> {
-                        val query = rawLine.removePrefix("__TRY_APP__ ").trim()
+                    payload == "__REFRESH_ENV__" -> {
+                        val msg = onRefreshEnvironment()
+                        out.write("$msg\n".toByteArray())
+                        out.flush()
+                    }
+                    payload == "__POWER_LOCK__" || payload == "__POWER_SLEEP__" -> {
+                        val ok = onLockOrSleep()
+                        out.write((if (ok) "[OK] Screen locked/suspended.\n" else "[ERROR] Requires Root or Shizuku.\n").toByteArray())
+                        out.flush()
+                    }
+                    payload == "__POWER_REBOOT__" || payload.startsWith("__POWER_REBOOT__ ") -> {
+                        val target = payload.removePrefix("__POWER_REBOOT__").trim().ifEmpty { null }
+                        val (ok, msg) = onHostReboot(target)
+                        if (!ok) {
+                            out.write("[ERROR] $msg\n".toByteArray())
+                            out.flush()
+                        }
+                    }
+                    payload == "__POWER_SHUTDOWN__" -> {
+                        val (ok, msg) = onHostShutdown()
+                        if (!ok) {
+                            out.write("[ERROR] $msg\n".toByteArray())
+                            out.flush()
+                        }
+                    }
+                    payload.startsWith("__TRY_APP__ ") -> {
+                        val query = rawLine.substring(sep + 1).removePrefix("__TRY_APP__ ").trim()
                         val launchedLabel = onTryLaunchApp(query)
                         if (launchedLabel != null) {
                             out.write("__LAUNCHED__:$launchedLabel\n".toByteArray())
@@ -94,83 +144,82 @@ class AndroidBridgeServer(
                         }
                         out.flush()
                     }
-                    rawLine.startsWith("__ROOTTERM_SERVICE__ ") -> {
-                        val fields = rawLine.split(Regex("\\s+"))
-                        val action = fields.getOrNull(1).orEmpty()
-                        val requestedService = fields.getOrNull(2).orEmpty()
-                        val service = requestedService.removeSuffix(".service").let {
-                            if (it == "sshd") "ssh" else it
+                    payload.startsWith("__SVC_ENABLE__ ") -> {
+                        val svc = payload.removePrefix("__SVC_ENABLE__ ").trim()
+                        if (serviceDb.setServiceEnabled(svc, true)) {
+                            onServicesChanged()
+                            out.write("Enabled $svc for launcher initialization.\n".toByteArray())
+                        } else {
+                            out.write("[ERROR] Unsupported service '$svc'. Allowed: ${ServiceAutostartDatabase.ALLOWED_SERVICES.joinToString(", ")}\n".toByteArray())
                         }
-                        val allowedActions = setOf(
-                            "start", "stop", "restart", "status", "enable", "disable",
-                            "is-active", "is-enabled", "list-units", "list-unit-files", "daemon-reload"
-                        )
-                        val allowedServices = setOf("apache2", "mariadb", "ssh", "sshd", "cron")
-                        if (fields.size !in 2..3 || action !in allowedActions ||
-                            (action !in setOf("list-units", "list-unit-files", "daemon-reload") &&
-                                service !in allowedServices) ||
-                            (fields.size == 3 && service !in allowedServices)
-                        ) {
-                            out.write("[ERROR] Unsupported Debian service request.\n__ROOTTERM_EXIT_CODE__:2\n".toByteArray())
-                            out.flush()
-                            return
+                        out.flush()
+                    }
+                    payload.startsWith("__SVC_DISABLE__ ") -> {
+                        val svc = payload.removePrefix("__SVC_DISABLE__ ").trim()
+                        if (serviceDb.setServiceEnabled(svc, false)) {
+                            onServicesChanged()
+                            out.write("Disabled $svc.\n".toByteArray())
+                        } else {
+                            out.write("[ERROR] Unsupported service '$svc'.\n".toByteArray())
                         }
-                        val suPath = ShellManager.findSuPath()
-                        if (suPath == null) {
-                            out.write("[ERROR] Root is required for Debian service management.\n__ROOTTERM_EXIT_CODE__:1\n".toByteArray())
-                            out.flush()
-                            return
+                        out.flush()
+                    }
+                    payload.startsWith("__SVC_IS_ENABLED__ ") -> {
+                        val svc = payload.removePrefix("__SVC_IS_ENABLED__ ").trim()
+                        if (!serviceDb.isAllowed(svc)) {
+                            out.write("unknown\n".toByteArray())
+                        } else {
+                            out.write((if (serviceDb.isServiceEnabled(svc)) "enabled\n" else "disabled\n").toByteArray())
                         }
-                        if (action in setOf("enable", "disable", "is-enabled", "list-unit-files")) {
-                            val (exitCode, message) =
-                                onServiceAutostartRequest(action, service.ifEmpty { null })
-                            if (message.isNotBlank()) out.write("$message\n".toByteArray())
-                            out.write("__ROOTTERM_EXIT_CODE__:$exitCode\n".toByteArray())
-                            out.flush()
-                            return
-                        }
-                        val command = buildString {
-                            append("chroot /data/local/debian-trixie /usr/local/sbin/rootterm-service ")
-                            append("'").append(action).append("'")
-                            if (service.isNotEmpty()) append(" '").append(service).append("'")
-                        }
-                        val proc = ProcessBuilder(suPath, "-c", command)
-                            .redirectErrorStream(true)
-                            .start()
-                        val result = proc.inputStream.bufferedReader().use { it.readText() }
-                        val exitCode = proc.waitFor()
-                        out.write(result.toByteArray())
-                        out.write("\n__ROOTTERM_EXIT_CODE__:$exitCode\n".toByteArray())
                         out.flush()
                     }
                     else -> {
-                        val suPath = ShellManager.findSuPath()
-                        if (suPath != null) {
-                            val proc = ProcessBuilder(suPath, "-c", rawLine)
-                                .redirectErrorStream(true)
-                                .start()
-                            val buf = ByteArray(4096)
-                            val procOut = proc.inputStream
-                            var n: Int
-                            while (procOut.read(buf).also { n = it } != -1) {
-                                out.write(buf, 0, n)
-                                out.flush()
-                            }
-                            proc.waitFor()
-                        } else if (shizukuManager.isConnected()) {
-                            val (_, res) = shizukuManager.runAdbCommand(rawLine)
-                            if (res.isNotEmpty()) {
-                                out.write((res + "\n").toByteArray())
-                            }
-                            out.flush()
-                        } else {
-                            out.write("[ERROR] Neither Root nor Shizuku is active.\n".toByteArray())
-                            out.flush()
-                        }
+                        handleValidatedAndroidCommand(payload, out)
                     }
                 }
             } catch (_: Exception) {
             }
+        }
+    }
+
+    private fun handleValidatedAndroidCommand(cmdLine: String, out: java.io.OutputStream) {
+        val tokens = cmdLine.split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val baseCmd = tokens.firstOrNull()?.lowercase() ?: return
+
+        if (baseCmd !in ALLOWED_ANDROID_CMDS) {
+            out.write("[ERROR] Bridge command '$baseCmd' is not in allowlist.\n".toByteArray())
+            out.flush()
+            return
+        }
+
+        if (cmdLine.any { it in charArrayOf(';', '&', '|', '`', '$', '>', '<', '\n', '\r') }) {
+            out.write("[ERROR] Shell metacharacters are not permitted over the bridge.\n".toByteArray())
+            out.flush()
+            return
+        }
+
+        val suPath = ShellManager.findSuPath()
+        if (suPath != null) {
+            val proc = ProcessBuilder(suPath, "-c", cmdLine)
+                .redirectErrorStream(true)
+                .start()
+            val buf = ByteArray(4096)
+            val procOut = proc.inputStream
+            var n: Int
+            while (procOut.read(buf).also { n = it } != -1) {
+                out.write(buf, 0, n)
+                out.flush()
+            }
+            proc.waitFor()
+        } else if (shizukuManager.isConnected()) {
+            val (_, res) = runBlocking { shizukuManager.runAdbCommand(cmdLine) }
+            if (res.isNotEmpty()) {
+                out.write((res + "\n").toByteArray())
+            }
+            out.flush()
+        } else {
+            out.write("[ERROR] Root or Shizuku access is required.\n".toByteArray())
+            out.flush()
         }
     }
 

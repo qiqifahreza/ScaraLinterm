@@ -1,0 +1,10 @@
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="shizuku_env.sh"/>
+        <exclude domain="file" path="user_sh_env.sh"/>
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="shizuku_env.sh"/>
+        <exclude domain="file" path="user_sh_env.sh"/>
+    </device-transfer>
+</data-extraction-rules>

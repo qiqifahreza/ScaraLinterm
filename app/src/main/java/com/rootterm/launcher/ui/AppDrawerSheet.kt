@@ -60,7 +60,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -92,9 +92,11 @@ fun AppDrawerSheet(
     onSearchChange: (String) -> Unit,
     onScrollingChange: (Boolean) -> Unit,
     onSelectWorkspace: (Int) -> Unit,
+    onCloseWorkspace: (Int) -> Unit,
     onAddWorkspace: () -> Unit,
     onOpenWindow: (ActiveLinuxWindow) -> Unit,
     onCloseWindow: (Int) -> Unit,
+    onOpenVault: () -> Unit,
     onRefresh: () -> Unit,
     onClose: () -> Unit,
     onLinuxAppClick: (LinuxAppInfo) -> Unit,
@@ -107,26 +109,21 @@ fun AppDrawerSheet(
     var selectedAndroidApp by remember { mutableStateOf<AppInfo?>(null) }
     var selectedLinuxApp by remember { mutableStateOf<LinuxAppInfo?>(null) }
 
-    val config = LocalConfiguration.current
-    val screenAspect = (config.screenWidthDp.toFloat() / config.screenHeightDp.coerceAtLeast(1).toFloat())
+    var window by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+    val screenAspect = (window.width.toFloat() / window.height.coerceAtLeast(1).toFloat())
         .coerceIn(0.42f, 1.8f)
     val cardWidth = 104.dp
     val cardHeight = (104f / screenAspect).dp.coerceIn(96.dp, 220.dp)
 
     AnimatedVisibility(
         visible = visible,
-        enter = slideInVertically(
-            animationSpec = tween(durationMillis = 170, easing = FastOutSlowInEasing),
-            initialOffsetY = { it }
-        ),
-        exit = slideOutVertically(
-            animationSpec = tween(durationMillis = 150, easing = FastOutSlowInEasing),
-            targetOffsetY = { it }
-        )
+        enter = slideInVertically(tween(170, easing = FastOutSlowInEasing)) { it },
+        exit = slideOutVertically(tween(150, easing = FastOutSlowInEasing)) { it }
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .onSizeChanged { window = it }
                 .background(DrawerBg)
                 .windowInsetsPadding(WindowInsets.systemBars)
                 .imePadding()
@@ -143,10 +140,26 @@ fun AppDrawerSheet(
                     color = AccentCyan,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 12.5.sp
+                    fontSize = 12.sp
                 )
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(Color(0xFF161D26))
+                            .border(1.dp, AccentCyan.copy(alpha = 0.5f), RoundedCornerShape(6.dp))
+                            .clickable(onClick = onOpenVault)
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = "WS -1",
+                            color = AccentCyan,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 10.sp
+                        )
+                    }
                     IconButton(onClick = onRefresh) {
                         Icon(Icons.Default.Refresh, contentDescription = "Refresh", tint = AccentCyan)
                     }
@@ -173,7 +186,6 @@ fun AppDrawerSheet(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // SECTION 1: GNOME LIVE WORKSPACE & WINDOW PREVIEWS
                 item(span = { GridItemSpan(maxLineSpan) }, contentType = "workspaces_strip") {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         SectionHeader(
@@ -215,7 +227,7 @@ fun AppDrawerSheet(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .background(if (isActive) wsColor.copy(alpha = 0.22f) else Color(0xFF141A23))
-                                            .padding(horizontal = 7.dp, vertical = 4.dp),
+                                            .padding(horizontal = 6.dp, vertical = 4.dp),
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
@@ -224,7 +236,10 @@ fun AppDrawerSheet(
                                             color = if (isActive) wsColor else Color.White,
                                             fontFamily = FontFamily.Monospace,
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 10.sp
+                                            fontSize = 9.5.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f)
                                         )
                                         Text(
                                             text = when (ws.mode) {
@@ -236,7 +251,16 @@ fun AppDrawerSheet(
                                             color = wsColor,
                                             fontFamily = FontFamily.Monospace,
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 9.sp
+                                            fontSize = 8.5.sp,
+                                            modifier = Modifier.padding(horizontal = 4.dp)
+                                        )
+                                        Text(
+                                            text = "×",
+                                            color = Color(0xFFFF5252),
+                                            fontFamily = FontFamily.Monospace,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 12.sp,
+                                            modifier = Modifier.clickable { onCloseWorkspace(idx) }
                                         )
                                     }
 
@@ -269,7 +293,6 @@ fun AppDrawerSheet(
                                 }
                             }
 
-                            // Active Linux GUI Window Live Previews
                             items(activeWindows, key = { "win_${it.displayNum}" }) { win ->
                                 val winThumb = windowPreviews[win.displayNum]
                                 Column(
@@ -340,8 +363,6 @@ fun AppDrawerSheet(
                                 }
                             }
 
-
-
                             item(key = "ws_add") {
                                 Box(
                                     modifier = Modifier
@@ -366,47 +387,21 @@ fun AppDrawerSheet(
                     }
                 }
 
-                // SECTION 2: LINUX DEBIAN TRIXIE APPS
                 if (linuxApps.isNotEmpty()) {
                     item(span = { GridItemSpan(maxLineSpan) }, contentType = "header") {
-                        SectionHeader(
-                            title = "LINUX // DEBIAN TRIXIE (${linuxApps.size})",
-                            accentColor = DebianPink
-                        )
+                        SectionHeader("LINUX // DEBIAN TRIXIE (${linuxApps.size})", DebianPink)
                     }
-
-                    items(
-                        items = linuxApps,
-                        key = { "lnx_${it.id}" },
-                        contentType = { "linux_app" }
-                    ) { app ->
-                        LinuxGridItem(
-                            app = app,
-                            onClick = { onLinuxAppClick(app) },
-                            onLongClick = { selectedLinuxApp = app }
-                        )
+                    items(linuxApps, key = { "lnx_${it.id}" }, contentType = { "linux_app" }) { app ->
+                        LinuxGridItem(app = app, onClick = { onLinuxAppClick(app) }, onLongClick = { selectedLinuxApp = app })
                     }
                 }
 
-                // SECTION 3: ANDROID APPS
                 if (androidApps.isNotEmpty()) {
                     item(span = { GridItemSpan(maxLineSpan) }, contentType = "header") {
-                        SectionHeader(
-                            title = "ANDROID APPS (${androidApps.size})",
-                            accentColor = AccentGreen
-                        )
+                        SectionHeader("ANDROID APPS (${androidApps.size})", AccentGreen)
                     }
-
-                    items(
-                        items = androidApps,
-                        key = { "and_${it.packageName}" },
-                        contentType = { "android_app" }
-                    ) { app ->
-                        AndroidGridItem(
-                            app = app,
-                            onClick = { onAndroidAppClick(app) },
-                            onLongClick = { selectedAndroidApp = app }
-                        )
+                    items(androidApps, key = { "and_${it.packageName}" }, contentType = { "android_app" }) { app ->
+                        AndroidGridItem(app = app, onClick = { if (app.frozen) selectedAndroidApp = app else onAndroidAppClick(app) }, onLongClick = { selectedAndroidApp = app })
                     }
                 }
             }
@@ -421,32 +416,18 @@ fun AppDrawerSheet(
                     .padding(horizontal = 12.dp, vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.Default.Search,
-                    contentDescription = "Search",
-                    tint = AccentCyan,
-                    modifier = Modifier.size(18.dp)
-                )
+                Icon(Icons.Default.Search, contentDescription = "Search", tint = AccentCyan, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 BasicTextField(
                     value = searchQuery,
                     onValueChange = onSearchChange,
                     singleLine = true,
                     cursorBrush = SolidColor(AccentCyan),
-                    textStyle = TextStyle(
-                        color = Color.White,
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 14.sp
-                    ),
+                    textStyle = TextStyle(color = Color.White, fontFamily = FontFamily.Monospace, fontSize = 14.sp),
                     decorationBox = { inner ->
                         Box(modifier = Modifier.fillMaxWidth()) {
                             if (searchQuery.isEmpty()) {
-                                Text(
-                                    text = "Search Linux & Android apps...",
-                                    color = Color.Gray,
-                                    fontFamily = FontFamily.Monospace,
-                                    fontSize = 13.sp
-                                )
+                                Text("Search Linux & Android apps...", color = Color.Gray, fontFamily = FontFamily.Monospace, fontSize = 13.sp)
                             }
                             inner()
                         }
@@ -458,9 +439,7 @@ fun AppDrawerSheet(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Clear",
                         tint = Color.Gray,
-                        modifier = Modifier
-                            .size(18.dp)
-                            .clickable { onSearchChange("") }
+                        modifier = Modifier.size(18.dp).clickable { onSearchChange("") }
                     )
                 }
             }
@@ -471,28 +450,16 @@ fun AppDrawerSheet(
         AlertDialog(
             onDismissRequest = { selectedAndroidApp = null },
             containerColor = Color(0xFF141A22),
-            title = {
-                Text(app.label, color = AccentGreen, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
-            },
+            title = { Text(app.label, color = AccentGreen, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(app.packageName, color = Color.Gray, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
-                    ContextActionRow("Open App", Color.White) {
-                        selectedAndroidApp = null; onAndroidAppClick(app)
-                    }
-                    ContextActionRow("App Info", AccentCyan) {
-                        selectedAndroidApp = null; onAppInfo(app)
-                    }
-                    ContextActionRow("Force Stop [ROOT]", Color(0xFFFFD740)) {
-                        selectedAndroidApp = null; onForceStop(app)
-                    }
-                    ContextActionRow("Freeze / Hide [ROOT]", Color(0xFFFF8A65)) {
-                        selectedAndroidApp = null; onFreeze(app)
-                    }
+                    if (!app.frozen) ContextActionRow("Open App", Color.White) { selectedAndroidApp = null; onAndroidAppClick(app) }
+                    ContextActionRow("App Info", AccentCyan) { selectedAndroidApp = null; onAppInfo(app) }
+                    ContextActionRow("Force Stop [ROOT/ADB]", Color(0xFFFFD740)) { selectedAndroidApp = null; onForceStop(app) }
+                    ContextActionRow(if (app.frozen) "Unfreeze [ROOT/ADB]" else "Freeze / Hide [ROOT/ADB]", Color(0xFFFF8A65)) { selectedAndroidApp = null; onFreeze(app) }
                     if (!app.isSystemApp) {
-                        ContextActionRow("Uninstall", Color(0xFFFF5252)) {
-                            selectedAndroidApp = null; onUninstall(app)
-                        }
+                        ContextActionRow("Uninstall", Color(0xFFFF5252)) { selectedAndroidApp = null; onUninstall(app) }
                     }
                 }
             },
@@ -508,9 +475,7 @@ fun AppDrawerSheet(
         AlertDialog(
             onDismissRequest = { selectedLinuxApp = null },
             containerColor = Color(0xFF141A22),
-            title = {
-                Text(app.name, color = DebianPink, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
-            },
+            title = { Text(app.name, color = DebianPink, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Exec: ${app.execCommand}", color = Color.Gray, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
@@ -520,9 +485,7 @@ fun AppDrawerSheet(
                         fontFamily = FontFamily.Monospace,
                         fontSize = 11.sp
                     )
-                    ContextActionRow("Open Window", AccentGreen) {
-                        selectedLinuxApp = null; onLinuxAppClick(app)
-                    }
+                    ContextActionRow("Open Window", AccentGreen) { selectedLinuxApp = null; onLinuxAppClick(app) }
                 }
             },
             confirmButton = {
@@ -537,136 +500,64 @@ fun AppDrawerSheet(
 @Composable
 private fun SectionHeader(title: String, accentColor: Color) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 4.dp, bottom = 2.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .width(4.dp)
-                .height(14.dp)
-                .background(accentColor, RoundedCornerShape(2.dp))
-        )
+        Box(modifier = Modifier.width(4.dp).height(14.dp).background(accentColor, RoundedCornerShape(2.dp)))
         Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = title,
-            color = accentColor,
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Bold,
-            fontSize = 11.sp
-        )
+        Text(title, color = accentColor, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 11.sp)
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun LinuxGridItem(
-    app: LinuxAppInfo,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit
-) {
+private fun LinuxGridItem(app: LinuxAppInfo, onClick: () -> Unit, onLongClick: () -> Unit) {
     Column(
-        modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(vertical = 6.dp, horizontal = 4.dp),
+        modifier = Modifier.clip(RoundedCornerShape(12.dp)).combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(vertical = 6.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         if (app.icon != null) {
             Image(bitmap = app.icon, contentDescription = app.name, modifier = Modifier.size(48.dp))
         } else {
             Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0xFF23111A))
-                    .border(1.dp, DebianPink.copy(alpha = 0.7f), RoundedCornerShape(14.dp)),
+                modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF23111A)).border(1.dp, DebianPink.copy(alpha = 0.7f), RoundedCornerShape(14.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = if (app.isTerminalApp) ">_" else app.name.take(2).uppercase(),
-                    color = DebianPink,
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
-                )
+                Text(if (app.isTerminalApp) ">_" else app.name.take(2).uppercase(), color = DebianPink, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             }
         }
         Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = app.name,
-            color = Color(0xFFE6EDF3),
-            fontFamily = FontFamily.Monospace,
-            fontSize = 11.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center
-        )
+        Text(app.name, color = Color(0xFFE6EDF3), fontFamily = FontFamily.Monospace, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun AndroidGridItem(
-    app: AppInfo,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit
-) {
+private fun AndroidGridItem(app: AppInfo, onClick: () -> Unit, onLongClick: () -> Unit) {
     Column(
-        modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(vertical = 6.dp, horizontal = 4.dp),
+        modifier = Modifier.clip(RoundedCornerShape(12.dp)).combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(vertical = 6.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         if (app.icon != null) {
             Image(bitmap = app.icon, contentDescription = app.label, modifier = Modifier.size(48.dp))
         } else {
             Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0xFF1F2933)),
+                modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF1F2933)),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = app.label.take(1).uppercase(),
-                    color = AccentGreen,
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold
-                )
+                Text(app.label.take(1).uppercase(), color = AccentGreen, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
             }
         }
         Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = app.label,
-            color = Color(0xFFE6EDF3),
-            fontFamily = FontFamily.Monospace,
-            fontSize = 11.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center
-        )
+        Text(app.label, color = Color(0xFFE6EDF3), fontFamily = FontFamily.Monospace, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
     }
 }
 
 @Composable
 private fun ContextActionRow(label: String, color: Color, onClick: () -> Unit) {
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(6.dp))
-            .background(Color(0xFF1C242E))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp)
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Color(0xFF1C242E)).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
-        Text(
-            text = "> $label",
-            color = color,
-            fontFamily = FontFamily.Monospace,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Medium
-        )
+        Text("> $label", color = color, fontFamily = FontFamily.Monospace, fontSize = 13.sp, fontWeight = FontWeight.Medium)
     }
 }

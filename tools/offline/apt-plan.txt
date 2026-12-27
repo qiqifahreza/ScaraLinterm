@@ -1,0 +1,316 @@
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following additional packages will be installed:
+  bsdutils cpp cpp-14 cpp-14-aarch64-linux-gnu cpp-aarch64-linux-gnu dbus-bin
+  dbus-daemon dbus-session-bus-common dbus-system-bus-common fontconfig
+  fontconfig-config fonts-dejavu-mono fonts-urw-base35 kitty-shell-integration
+  kitty-terminfo libapparmor1 libatomic1 libavahi-client3 libavahi-common-data
+  libavahi-common3 libblkid1 libbrotli1 libcairo-gobject2 libcairo2
+  libcom-err2 libcups2t64 libdatrie1 libdav1d7 libdbus-1-3 libde265-0
+  libdeflate0 libdrm-amdgpu1 libdrm-common libdrm2 libedit2 libelf1t64
+  libexpat1 libffi8 libfile-readbackwards-perl libfontconfig1 libfontenc1
+  libfreetype6 libfribidi0 libgbm1 libgdbm-compat4t64 libgdbm6t64
+  libgdk-pixbuf-2.0-0 libgdk-pixbuf2.0-common libgif7 libgl1 libglib2.0-0t64
+  libglvnd0 libglx-mesa0 libglx0 libgnutls30t64 libgraphite2-3 libgs-common
+  libgs10 libgs10-common libgssapi-krb5-2 libharfbuzz0b libheif-plugin-dav1d
+  libheif-plugin-libde265 libheif1 libhwy1t64 libice6 libid3tag0 libidn12
+  libidn2-0 libijs-0.35 libimlib2t64 libisl23 libjbig0 libjbig2dec0
+  libjpeg62-turbo libjxl0.11 libk5crypto3 libkeyutils1 libkrb5-3
+  libkrb5support0 liblastlog2-2 liblcms2-2 liblerc4 libllvm19 libmount1
+  libmpc3 libmpfr6 libncursesw6 libobrender32v5 libobt2v5 libopenjp2-7
+  libp11-kit0 libpango-1.0-0 libpangocairo-1.0-0 libpangoft2-1.0-0
+  libpangoxft-1.0-0 libpaper2 libperl5.40 libpixman-1-0 libpng16-16t64
+  libproc2-0 libpython3-stdlib libpython3.13 libpython3.13-minimal
+  libpython3.13-stdlib libreadline8t64 librsvg2-2 libsensors-config
+  libsensors5 libsharpyuv0 libsm6 libsmartcols1 libspectre1
+  libstartup-notification0 libsystemd-shared libsystemd0 libtasn1-6
+  libthai-data libthai0 libtiff6 libudev1 libunistring5 libutempter0 libuuid1
+  libvulkan1 libwayland-client0 libwayland-server0 libwebp7 libwebpdemux2
+  libx11-6 libx11-data libx11-xcb1 libxau6 libxaw7 libxcb-dri3-0 libxcb-glx0
+  libxcb-present0 libxcb-randr0 libxcb-render0 libxcb-shm0 libxcb-sync1
+  libxcb-util1 libxcb-xfixes0 libxcb-xkb1 libxcb1 libxcursor1 libxcvt0
+  libxdmcp6 libxext6 libxfixes3 libxfont2 libxft2 libxi6 libxinerama1
+  libxkbcommon-x11-0 libxkbcommon0 libxkbfile1 libxml2 libxmu6 libxmuu1
+  libxpm4 libxrandr2 libxrender1 libxshmfence1 libxt6t64 libxxf86vm1 libz3-4
+  login media-types mesa-libgallium mount netbase perl perl-base
+  perl-modules-5.40 poppler-data python3 python3-minimal python3.13
+  python3.13-minimal readline-common shared-mime-info tigervnc-common
+  x11-common x11-xkb-utils xauth xbitmaps xfonts-encodings xfonts-utils
+  xkb-data zsh-common
+Suggested packages:
+  cpp-doc gcc-14-locales cpp-14-doc fonts-freefont-otf | fonts-freefont-ttf
+  fonts-texgyre imagemagick fonts-noto-color-emoji cups-common gdbm-l10n
+  low-memory-monitor gnutls-bin krb5-doc krb5-user libheif-plugin-ffmpegdec
+  libheif-plugin-jpegdec libheif-plugin-jpegenc libheif-plugin-j2kdec
+  libheif-plugin-j2kenc libheif-plugin-kvazaar libheif-plugin-rav1e
+  libheif-plugin-svtenc liblcms2-utils sensible-utils librsvg2-bin lm-sensors
+  libarchive13t64 libbpf1 libcryptsetup12 libdw1t64 libfido2-1 libgcrypt20
+  libip4tc2 libpwquality1 libqrencode4 libtss2-rc0t64 fonts-dejavu libxml2-dev
+  tint2 openbox-gnome-session openbox-kde-session perl-doc
+  libterm-readline-gnu-perl | libterm-readline-perl-perl make
+  libtap-harness-archive-perl poppler-utils ghostscript fonts-japanese-mincho
+  | fonts-ipafont-mincho fonts-japanese-gothic | fonts-ipafont-gothic
+  fonts-arphic-ukai fonts-arphic-uming fonts-nanum python3-doc python3-tk
+  python3-venv python3.13-venv python3.13-doc binutils binfmt-support
+  readline-doc systemd-container systemd-homed systemd-userdbd systemd-boot
+  systemd-resolved systemd-repart libtss2-tcti-device0 polkitd xfonts-100dpi
+  | xfonts-75dpi xfonts-scalable nickle cairo-5c xorg-docs-core
+  xfonts-cyrillic zsh-doc
+Recommended packages:
+  kitty-doc libcanberra0 libgdk-pixbuf2.0-bin libglib2.0-data xdg-user-dirs
+  fonts-droid-fallback libheif-plugin-x265 libheif-plugin-aomenc krb5-locales
+  libgpm2 libpaper-utils librsvg2-common libkmod2 mesa-vulkan-drivers
+  | vulkan-icd obconf | obconf-qt scrot psmisc linux-sysctl-defaults
+  systemd-timesyncd | time-daemon systemd-cryptsetup tigervnc-tools
+  xfonts-base luit | x11-utils
+The following NEW packages will be installed:
+  btop cpp cpp-14 cpp-14-aarch64-linux-gnu cpp-aarch64-linux-gnu dbus dbus-bin
+  dbus-daemon dbus-session-bus-common dbus-system-bus-common dbus-x11
+  fontconfig fontconfig-config fonts-dejavu-core fonts-dejavu-mono
+  fonts-urw-base35 kitty kitty-shell-integration kitty-terminfo libapparmor1
+  libatomic1 libavahi-client3 libavahi-common-data libavahi-common3 libbrotli1
+  libcairo-gobject2 libcairo2 libcom-err2 libcups2t64 libdatrie1 libdav1d7
+  libdbus-1-3 libde265-0 libdeflate0 libdrm-amdgpu1 libdrm-common libdrm2
+  libedit2 libelf1t64 libexpat1 libffi8 libfile-readbackwards-perl
+  libfontconfig1 libfontenc1 libfreetype6 libfribidi0 libgbm1
+  libgdbm-compat4t64 libgdbm6t64 libgdk-pixbuf-2.0-0 libgdk-pixbuf2.0-common
+  libgif7 libgl1 libgl1-mesa-dri libglib2.0-0t64 libglvnd0 libglx-mesa0
+  libglx0 libgnutls30t64 libgraphite2-3 libgs-common libgs10 libgs10-common
+  libgssapi-krb5-2 libharfbuzz0b libheif-plugin-dav1d libheif-plugin-libde265
+  libheif1 libhwy1t64 libice6 libid3tag0 libidn12 libidn2-0 libijs-0.35
+  libimlib2t64 libisl23 libjbig0 libjbig2dec0 libjpeg62-turbo libjxl0.11
+  libk5crypto3 libkeyutils1 libkrb5-3 libkrb5support0 liblcms2-2 liblerc4
+  libllvm19 libmpc3 libmpfr6 libncursesw6 libobrender32v5 libobt2v5
+  libopenjp2-7 libp11-kit0 libpango-1.0-0 libpangocairo-1.0-0
+  libpangoft2-1.0-0 libpangoxft-1.0-0 libpaper2 libperl5.40 libpixman-1-0
+  libpng16-16t64 libproc2-0 libpython3-stdlib libpython3.13
+  libpython3.13-minimal libpython3.13-stdlib libreadline8t64 librsvg2-2
+  libsensors-config libsensors5 libsharpyuv0 libsm6 libspectre1
+  libstartup-notification0 libsystemd-shared libtasn1-6 libthai-data libthai0
+  libtiff6 libunistring5 libutempter0 libvulkan1 libwayland-client0
+  libwayland-server0 libwebp7 libwebpdemux2 libx11-6 libx11-data libx11-xcb1
+  libxau6 libxaw7 libxcb-dri3-0 libxcb-glx0 libxcb-present0 libxcb-randr0
+  libxcb-render0 libxcb-shm0 libxcb-sync1 libxcb-util1 libxcb-xfixes0
+  libxcb-xkb1 libxcb1 libxcursor1 libxcvt0 libxdmcp6 libxext6 libxfixes3
+  libxfont2 libxft2 libxi6 libxinerama1 libxkbcommon-x11-0 libxkbcommon0
+  libxkbfile1 libxml2 libxmu6 libxmuu1 libxpm4 libxrandr2 libxrender1
+  libxshmfence1 libxt6t64 libxxf86vm1 libz3-4 media-types mesa-libgallium
+  netbase openbox perl perl-modules-5.40 poppler-data procps python3
+  python3-minimal python3.13 python3.13-minimal readline-common
+  shared-mime-info sudo systemd tigervnc-common tigervnc-standalone-server
+  x11-common x11-xkb-utils x11-xserver-utils xauth xbitmaps xfonts-encodings
+  xfonts-utils xkb-data xterm zsh zsh-common
+The following packages will be upgraded:
+  bsdutils ca-certificates libblkid1 liblastlog2-2 libmount1 libsmartcols1
+  libsystemd0 libudev1 libuuid1 login mount perl-base util-linux
+13 upgraded, 194 newly installed, 0 to remove and 24 not upgraded.
+Need to get 133 MB of archives.
+After this operation, 546 MB of additional disk space will be used.
+'http://deb.debian.org/debian/pool/main/u/util-linux/bsdutils_2.41.5-0%2bdeb13u1_arm64.deb' bsdutils_1%3a2.41.5-0+deb13u1_arm64.deb 109000 MD5Sum:160cd91cacfb6ac308a9d335805e21c1
+'http://deb.debian.org/debian/pool/main/p/perl/perl-base_5.40.1-6%2bdeb13u1_arm64.deb' perl-base_5.40.1-6+deb13u1_arm64.deb 1529152 MD5Sum:385b51c61fa8fd05417a29444eb1f89e
+'http://deb.debian.org/debian/pool/main/u/util-linux/liblastlog2-2_2.41.5-0%2bdeb13u1_arm64.deb' liblastlog2-2_2.41.5-0+deb13u1_arm64.deb 28616 MD5Sum:3bb2ab8f9500b16bde2235ffb6ea2c9b
+'http://deb.debian.org/debian/pool/main/u/util-linux/libuuid1_2.41.5-0%2bdeb13u1_arm64.deb' libuuid1_2.41.5-0+deb13u1_arm64.deb 37648 MD5Sum:d85d29c5db45b24322dbae0c85bfb4ca
+'http://deb.debian.org/debian/pool/main/u/util-linux/libblkid1_2.41.5-0%2bdeb13u1_arm64.deb' libblkid1_2.41.5-0+deb13u1_arm64.deb 166472 MD5Sum:4078916acca9a16946b28f7e10e66b1f
+'http://deb.debian.org/debian/pool/main/u/util-linux/libmount1_2.41.5-0%2bdeb13u1_arm64.deb' libmount1_2.41.5-0+deb13u1_arm64.deb 200668 MD5Sum:60cddaba26df3e438e65ec04a24046cd
+'http://deb.debian.org/debian/pool/main/u/util-linux/libsmartcols1_2.41.5-0%2bdeb13u1_arm64.deb' libsmartcols1_2.41.5-0+deb13u1_arm64.deb 139452 MD5Sum:2c74026bd3ec9e72dbd6956ca8334ddb
+'http://deb.debian.org/debian/pool/main/u/util-linux/util-linux_2.41.5-0%2bdeb13u1_arm64.deb' util-linux_2.41.5-0+deb13u1_arm64.deb 1199468 MD5Sum:3c2b4d8eb733fa138446f98ca2870e40
+'http://deb.debian.org/debian/pool/main/u/util-linux/mount_2.41.5-0%2bdeb13u1_arm64.deb' mount_2.41.5-0+deb13u1_arm64.deb 161232 MD5Sum:f00301645f7da064f6d52b55a329d62b
+'http://deb.debian.org/debian/pool/main/u/util-linux/login_4.16.0-2%2breally2.41.5-0%2bdeb13u1_arm64.deb' login_1%3a4.16.0-2+really2.41.5-0+deb13u1_arm64.deb 116496 MD5Sum:c2bd4d120e0870713306959c03c3d826
+'http://deb.debian.org/debian/pool/main/s/systemd/libsystemd-shared_257.13-1%7edeb13u1_arm64.deb' libsystemd-shared_257.13-1~deb13u1_arm64.deb 1921984 MD5Sum:53b27e42d5ca6083ad65e77ae2559a57
+'http://deb.debian.org/debian/pool/main/a/apparmor/libapparmor1_4.1.0-1_arm64.deb' libapparmor1_4.1.0-1_arm64.deb 42936 MD5Sum:143363ee2ffe7ce78c2183a286f7ea50
+'http://deb.debian.org/debian/pool/main/s/systemd/libsystemd0_257.13-1%7edeb13u1_arm64.deb' libsystemd0_257.13-1~deb13u1_arm64.deb 422500 MD5Sum:f9b47dfbbe5af4fa7250661b0befb5ac
+'http://deb.debian.org/debian/pool/main/s/systemd/systemd_257.13-1%7edeb13u1_arm64.deb' systemd_257.13-1~deb13u1_arm64.deb 2921364 MD5Sum:40442a42afffc12c3d63a30a15b6b413
+'http://deb.debian.org/debian/pool/main/d/dbus/libdbus-1-3_1.16.2-2_arm64.deb' libdbus-1-3_1.16.2-2_arm64.deb 169068 MD5Sum:8ed5572bfeb5703d6b118efd985a26c1
+'http://deb.debian.org/debian/pool/main/d/dbus/dbus-bin_1.16.2-2_arm64.deb' dbus-bin_1.16.2-2_arm64.deb 78832 MD5Sum:6909eb070b08cc74868146a473ba2417
+'http://deb.debian.org/debian/pool/main/d/dbus/dbus-session-bus-common_1.16.2-2_all.deb' dbus-session-bus-common_1.16.2-2_all.deb 52264 MD5Sum:222dc68d6a5580479d973891120a9135
+'http://deb.debian.org/debian/pool/main/e/expat/libexpat1_2.9.0-1%7edeb13u1_arm64.deb' libexpat1_2.9.0-1~deb13u1_arm64.deb 113920 MD5Sum:21768dadca238d144d2f8705be660586
+'http://deb.debian.org/debian/pool/main/d/dbus/dbus-daemon_1.16.2-2_arm64.deb' dbus-daemon_1.16.2-2_arm64.deb 151508 MD5Sum:a349eeca08b50c1b8b39330bfe93d940
+'http://deb.debian.org/debian/pool/main/d/dbus/dbus-system-bus-common_1.16.2-2_all.deb' dbus-system-bus-common_1.16.2-2_all.deb 53540 MD5Sum:508f2f9059fdb4ff790e1ad9febf26ae
+'http://deb.debian.org/debian/pool/main/d/dbus/dbus_1.16.2-2_arm64.deb' dbus_1.16.2-2_arm64.deb 70668 MD5Sum:e771a8620b01a0a5b4167d0e7497e039
+'http://deb.debian.org/debian/pool/main/p/poppler-data/poppler-data_0.4.12-1_all.deb' poppler-data_0.4.12-1_all.deb 1601364 MD5Sum:a5fd10cd52cda71e96f0c08034e87e1d
+'http://deb.debian.org/debian/pool/main/p/python3.13/libpython3.13-minimal_3.13.5-2%2bdeb13u5_arm64.deb' libpython3.13-minimal_3.13.5-2+deb13u5_arm64.deb 856328 MD5Sum:a60db4f55e55c751e4d2ddec189e4f56
+'http://deb.debian.org/debian/pool/main/p/python3.13/python3.13-minimal_3.13.5-2%2bdeb13u5_arm64.deb' python3.13-minimal_3.13.5-2+deb13u5_arm64.deb 2008016 MD5Sum:a824432e84f3048184e80b28af6894a9
+'http://deb.debian.org/debian/pool/main/p/python3-defaults/python3-minimal_3.13.5-1_arm64.deb' python3-minimal_3.13.5-1_arm64.deb 27244 MD5Sum:5194772fa15e63a02ab686eb293e17ca
+'http://deb.debian.org/debian/pool/main/m/media-types/media-types_13.0.0_all.deb' media-types_13.0.0_all.deb 29336 MD5Sum:3d78beccf2775d0b95c2fbd174ab20d8
+'http://deb.debian.org/debian/pool/main/n/netbase/netbase_6.5_all.deb' netbase_6.5_all.deb 12436 MD5Sum:fd96ad393ce05e5bb055165dd214150d
+'http://deb.debian.org/debian/pool/main/libf/libffi/libffi8_3.4.8-2_arm64.deb' libffi8_3.4.8-2_arm64.deb 21260 MD5Sum:0fac770fbf58db8b83f301e6aa4c1bd6
+'http://deb.debian.org/debian/pool/main/n/ncurses/libncursesw6_6.5%2b20250216-2_arm64.deb' libncursesw6_6.5+20250216-2_arm64.deb 124048 MD5Sum:528305c632e338ae56351cf03c26f084
+'http://deb.debian.org/debian/pool/main/r/readline/readline-common_8.2-6_all.deb' readline-common_8.2-6_all.deb 69360 MD5Sum:699adc544b8b12ad493f3b410ad4e4af
+'http://deb.debian.org/debian/pool/main/r/readline/libreadline8t64_8.2-6_arm64.deb' libreadline8t64_8.2-6_arm64.deb 159264 MD5Sum:df1d10d47539255b80a222110f6f0bca
+'http://deb.debian.org/debian/pool/main/p/python3.13/libpython3.13-stdlib_3.13.5-2%2bdeb13u5_arm64.deb' libpython3.13-stdlib_3.13.5-2+deb13u5_arm64.deb 1894712 MD5Sum:620dae3b5b2e73c5e8c789b340d20b5e
+'http://deb.debian.org/debian/pool/main/p/python3.13/python3.13_3.13.5-2%2bdeb13u5_arm64.deb' python3.13_3.13.5-2+deb13u5_arm64.deb 757492 MD5Sum:dbbe4600f7ef8c19a9efc2a7805b9d20
+'http://deb.debian.org/debian/pool/main/p/python3-defaults/libpython3-stdlib_3.13.5-1_arm64.deb' libpython3-stdlib_3.13.5-1_arm64.deb 10180 MD5Sum:37bda3e635c0316f2ab6826013f45c41
+'http://deb.debian.org/debian/pool/main/p/python3-defaults/python3_3.13.5-1_arm64.deb' python3_3.13.5-1_arm64.deb 28244 MD5Sum:e0dc793adc765e706ee1f5eb029c7197
+'http://deb.debian.org/debian/pool/main/s/sudo/sudo_1.9.16p2-3%2bdeb13u5_arm64.deb' sudo_1.9.16p2-3+deb13u5_arm64.deb 1993080 MD5Sum:2a3efbee3d36b03eeecbc14804bc26d8
+'http://deb.debian.org/debian/pool/main/s/systemd/libudev1_257.13-1%7edeb13u1_arm64.deb' libudev1_257.13-1~deb13u1_arm64.deb 144536 MD5Sum:44fbdd0dbaf630ce7ca8ab508f5ba1e7
+'http://deb.debian.org/debian/pool/main/p/procps/libproc2-0_4.0.4-9_arm64.deb' libproc2-0_2%3a4.0.4-9_arm64.deb 62752 MD5Sum:205261009460ea0dfbe510b9184691ed
+'http://deb.debian.org/debian/pool/main/p/procps/procps_4.0.4-9_arm64.deb' procps_2%3a4.0.4-9_arm64.deb 871348 MD5Sum:3e4fc385787b0a551600ee298aaa2d83
+'http://deb.debian.org/debian/pool/main/c/ca-certificates/ca-certificates_20250419%2bdeb13u1_all.deb' ca-certificates_20250419+deb13u1_all.deb 160720 MD5Sum:64c344227d517970312b6817549c8db2
+'http://deb.debian.org/debian/pool/main/p/perl/perl-modules-5.40_5.40.1-6%2bdeb13u1_all.deb' perl-modules-5.40_5.40.1-6+deb13u1_all.deb 3013728 MD5Sum:8898e8a6ac5bd932c35e473dcc36c0a0
+'http://deb.debian.org/debian/pool/main/g/gdbm/libgdbm6t64_1.24-2_arm64.deb' libgdbm6t64_1.24-2_arm64.deb 74028 MD5Sum:e56de47bb1f185f41a1894cb53085aae
+'http://deb.debian.org/debian/pool/main/g/gdbm/libgdbm-compat4t64_1.24-2_arm64.deb' libgdbm-compat4t64_1.24-2_arm64.deb 50320 MD5Sum:fe7bfb01f23565b679a60eb42bedbe40
+'http://deb.debian.org/debian/pool/main/p/perl/libperl5.40_5.40.1-6%2bdeb13u1_arm64.deb' libperl5.40_5.40.1-6+deb13u1_arm64.deb 4137968 MD5Sum:e7e7d1d6415c3ef36e0ac94f73654935
+'http://deb.debian.org/debian/pool/main/p/perl/perl_5.40.1-6%2bdeb13u1_arm64.deb' perl_5.40.1-6+deb13u1_arm64.deb 267732 MD5Sum:c711b0e21d61aad215e3e7eb7dc091bd
+'http://deb.debian.org/debian/pool/main/b/btop/btop_1.3.2-0.1_arm64.deb' btop_1.3.2-0.1_arm64.deb 416088 MD5Sum:34d7414b5f54b8f55879bbe30df79bde
+'http://deb.debian.org/debian/pool/main/i/isl/libisl23_0.27-1_arm64.deb' libisl23_0.27-1_arm64.deb 600836 MD5Sum:931439f41ceff5db22c64c2bcc64fa13
+'http://deb.debian.org/debian/pool/main/m/mpfr4/libmpfr6_4.2.2-1_arm64.deb' libmpfr6_4.2.2-1_arm64.deb 685000 MD5Sum:7af721541b1760bb7c3a6b470057357f
+'http://deb.debian.org/debian/pool/main/m/mpclib3/libmpc3_1.3.1-1%2bb3_arm64.deb' libmpc3_1.3.1-1+b3_arm64.deb 50480 MD5Sum:83af87707c4f015f1aba3d1770af9e98
+'http://deb.debian.org/debian/pool/main/g/gcc-14/cpp-14-aarch64-linux-gnu_14.2.0-19_arm64.deb' cpp-14-aarch64-linux-gnu_14.2.0-19_arm64.deb 9168888 MD5Sum:0e0940c80c4579647693022c828029b1
+'http://deb.debian.org/debian/pool/main/g/gcc-14/cpp-14_14.2.0-19_arm64.deb' cpp-14_14.2.0-19_arm64.deb 1276 MD5Sum:f3279de7159677f03d14951df2abac7b
+'http://deb.debian.org/debian/pool/main/g/gcc-defaults/cpp-aarch64-linux-gnu_14.2.0-1_arm64.deb' cpp-aarch64-linux-gnu_4%3a14.2.0-1_arm64.deb 4832 MD5Sum:5f8d14cf8a31889547a609ec658ee46c
+'http://deb.debian.org/debian/pool/main/g/gcc-defaults/cpp_14.2.0-1_arm64.deb' cpp_4%3a14.2.0-1_arm64.deb 1568 MD5Sum:3f9f3a3d1114484ac112460fb38f5a5a
+'http://deb.debian.org/debian/pool/main/libx/libxau/libxau6_1.0.11-1_arm64.deb' libxau6_1%3a1.0.11-1_arm64.deb 20576 MD5Sum:a0886cccf4d0e3d3131d6aabee1f3781
+'http://deb.debian.org/debian/pool/main/libx/libxdmcp/libxdmcp6_1.1.5-1_arm64.deb' libxdmcp6_1%3a1.1.5-1_arm64.deb 27752 MD5Sum:bcb4b474ffcbee3748dead6f00d466bd
+'http://deb.debian.org/debian/pool/main/libx/libxcb/libxcb1_1.17.0-2%2bb1_arm64.deb' libxcb1_1.17.0-2+b1_arm64.deb 143168 MD5Sum:427137589309436091d5892a97461463
+'http://deb.debian.org/debian/pool/main/libx/libx11/libx11-data_1.8.12-1_all.deb' libx11-data_2%3a1.8.12-1_all.deb 343072 MD5Sum:1c54a8670f2640f5cf999c5da9d5f88c
+'http://deb.debian.org/debian/pool/main/libx/libx11/libx11-6_1.8.12-1_arm64.deb' libx11-6_2%3a1.8.12-1_arm64.deb 794952 MD5Sum:05dc0b6526a8a10bd5c8b64809331dcb
+'http://deb.debian.org/debian/pool/main/d/dbus/dbus-x11_1.16.2-2_arm64.deb' dbus-x11_1.16.2-2_arm64.deb 64648 MD5Sum:5c1116d0814d2d486c08ef79d00ca3d1
+'http://deb.debian.org/debian/pool/main/b/brotli/libbrotli1_1.1.0-2%2bdeb13u1_arm64.deb' libbrotli1_1.1.0-2+deb13u1_arm64.deb 293896 MD5Sum:28eb4350b600cf91ccbbb7dafc4bd72c
+'http://deb.debian.org/debian/pool/main/libp/libpng1.6/libpng16-16t64_1.6.48-1%2bdeb13u6_arm64.deb' libpng16-16t64_1.6.48-1+deb13u6_arm64.deb 275220 MD5Sum:c7dfd7b03131b2d566e62a152b489277
+'http://deb.debian.org/debian/pool/main/f/freetype/libfreetype6_2.13.3%2bdfsg-1%2bdeb13u2_arm64.deb' libfreetype6_2.13.3+dfsg-1+deb13u2_arm64.deb 422360 MD5Sum:bdf343d4ec08dc43eed5f7230461af1a
+'http://deb.debian.org/debian/pool/main/f/fonts-dejavu/fonts-dejavu-mono_2.37-8_all.deb' fonts-dejavu-mono_2.37-8_all.deb 488808 MD5Sum:946eab8f7cb1e6313bb25975156f1714
+'http://deb.debian.org/debian/pool/main/f/fonts-dejavu/fonts-dejavu-core_2.37-8_all.deb' fonts-dejavu-core_2.37-8_all.deb 840460 MD5Sum:a1ef9f90a50918bc2430b08ec79dad1e
+'http://deb.debian.org/debian/pool/main/libf/libfontenc/libfontenc1_1.1.8-1%2bb2_arm64.deb' libfontenc1_1%3a1.1.8-1+b2_arm64.deb 22528 MD5Sum:ef55cfb8292db4b7afc304b9e610310a
+'http://deb.debian.org/debian/pool/main/x/xorg/x11-common_7.7%2b24%2bdeb13u1_all.deb' x11-common_1%3a7.7+24+deb13u1_all.deb 216864 MD5Sum:42a54bbde764cb159b09a596ce8ac685
+'http://deb.debian.org/debian/pool/main/x/xfonts-encodings/xfonts-encodings_1.0.4-2.2_all.deb' xfonts-encodings_1%3a1.0.4-2.2_all.deb 577104 MD5Sum:a6b7f3c5d55ef0155e8308e50e67fd4d
+'http://deb.debian.org/debian/pool/main/x/xfonts-utils/xfonts-utils_7.7%2b7_arm64.deb' xfonts-utils_1%3a7.7+7_arm64.deb 89304 MD5Sum:b572d6c0f3a59b08c718ccbaaa24859d
+'http://deb.debian.org/debian/pool/main/f/fonts-urw-base35/fonts-urw-base35_20200910-8_all.deb' fonts-urw-base35_20200910-8_all.deb 10802992 MD5Sum:daebd850a2346d33d2a6eae8af3b7953
+'http://deb.debian.org/debian/pool/main/f/fontconfig/fontconfig-config_2.15.0-2.3_arm64.deb' fontconfig-config_2.15.0-2.3_arm64.deb 318304 MD5Sum:f56afc064b13ff3cf020ee0480f5d23d
+'http://deb.debian.org/debian/pool/main/f/fontconfig/libfontconfig1_2.15.0-2.3_arm64.deb' libfontconfig1_2.15.0-2.3_arm64.deb 387092 MD5Sum:fc0010d61ada9fe7b410b66c74f41eaa
+'http://deb.debian.org/debian/pool/main/f/fontconfig/fontconfig_2.15.0-2.3_arm64.deb' fontconfig_2.15.0-2.3_arm64.deb 463008 MD5Sum:3b13d58c43a7ea36b565fedc7d458830
+'http://deb.debian.org/debian/pool/main/k/kitty/kitty-shell-integration_0.41.1-2%2bdeb13u2_all.deb' kitty-shell-integration_0.41.1-2+deb13u2_all.deb 97896 MD5Sum:5f052534871b532ae5ed3c33c507bfb2
+'http://deb.debian.org/debian/pool/main/k/kitty/kitty-terminfo_0.41.1-2%2bdeb13u2_all.deb' kitty-terminfo_0.41.1-2+deb13u2_all.deb 77120 MD5Sum:1e6c588e235964c0029521a2f4450397
+'http://deb.debian.org/debian/pool/main/p/pixman/libpixman-1-0_0.44.0-3_arm64.deb' libpixman-1-0_0.44.0-3_arm64.deb 168440 MD5Sum:7694a06b92c4735c0a1b49c07978cafa
+'http://deb.debian.org/debian/pool/main/libx/libxcb/libxcb-render0_1.17.0-2%2bb1_arm64.deb' libxcb-render0_1.17.0-2+b1_arm64.deb 114896 MD5Sum:a2d883b8a3ab6f9637fb851ac293bde6
+'http://deb.debian.org/debian/pool/main/libx/libxcb/libxcb-shm0_1.17.0-2%2bb1_arm64.deb' libxcb-shm0_1.17.0-2+b1_arm64.deb 105480 MD5Sum:fefb93ceb48601e3902ee057811f4cc6
+'http://deb.debian.org/debian/pool/main/libx/libxext/libxext6_1.3.4-1%2bb3_arm64.deb' libxext6_2%3a1.3.4-1+b3_arm64.deb 49244 MD5Sum:e40bb47adee49a8617671ce522800f8e
+'http://deb.debian.org/debian/pool/main/libx/libxrender/libxrender1_0.9.12-1_arm64.deb' libxrender1_1%3a0.9.12-1_arm64.deb 27024 MD5Sum:b74b219757a83cd6cc556b4533d6a0f0
+'http://deb.debian.org/debian/pool/main/c/cairo/libcairo2_1.18.4-1%2bb1_arm64.deb' libcairo2_1.18.4-1+b1_arm64.deb 483084 MD5Sum:cbdbd886c671fe7577c03cf6c243241b
+'http://deb.debian.org/debian/pool/main/g/gcc-14/libatomic1_14.2.0-19_arm64.deb' libatomic1_14.2.0-19_arm64.deb 10128 MD5Sum:2b84ca975bf55fb934d5e6c0c3d803f8
+'http://deb.debian.org/debian/pool/main/g/glib2.0/libglib2.0-0t64_2.84.4-3%7edeb13u5_arm64.deb' libglib2.0-0t64_2.84.4-3~deb13u5_arm64.deb 1428508 MD5Sum:40b19b65eb0ae5cba1a3048aa2fef3fd
+'http://deb.debian.org/debian/pool/main/g/graphite2/libgraphite2-3_1.3.14-2%2bdeb13u1_arm64.deb' libgraphite2-3_1.3.14-2+deb13u1_arm64.deb 70348 MD5Sum:d2e9d48234759bdd69c03b0839485163
+'http://deb.debian.org/debian/pool/main/h/harfbuzz/libharfbuzz0b_10.2.0-1%2bdeb13u1_arm64.deb' libharfbuzz0b_10.2.0-1+deb13u1_arm64.deb 441932 MD5Sum:7398220187b4459a34f2e894c0e75fa6
+'http://deb.debian.org/debian/pool/main/l/lcms2/liblcms2-2_2.16-2%2bdeb13u2_arm64.deb' liblcms2-2_2.16-2+deb13u2_arm64.deb 151540 MD5Sum:928c13c532147b23913f9a050c1f6f77
+'http://deb.debian.org/debian/pool/main/p/python3.13/libpython3.13_3.13.5-2%2bdeb13u5_arm64.deb' libpython3.13_3.13.5-2+deb13u5_arm64.deb 1977160 MD5Sum:d4c59c53de5c43633b718502797f27fb
+'http://deb.debian.org/debian/pool/main/w/wayland/libwayland-client0_1.23.1-3_arm64.deb' libwayland-client0_1.23.1-3_arm64.deb 26140 MD5Sum:a83235785951590a305e0328220789eb
+'http://deb.debian.org/debian/pool/main/libx/libx11/libx11-xcb1_1.8.12-1_arm64.deb' libx11-xcb1_2%3a1.8.12-1_arm64.deb 247336 MD5Sum:5b4ea4498e6e333ad889b6de18524bc9
+'http://deb.debian.org/debian/pool/main/libx/libxfixes/libxfixes3_6.0.0-2%2bb4_arm64.deb' libxfixes3_1%3a6.0.0-2+b4_arm64.deb 20456 MD5Sum:85b1fa718f4c7f915983e8f87dd94a4c
+'http://deb.debian.org/debian/pool/main/libx/libxcursor/libxcursor1_1.2.3-1_arm64.deb' libxcursor1_1%3a1.2.3-1_arm64.deb 39252 MD5Sum:b5a751cd4b5df34a54a937a186709601
+'http://deb.debian.org/debian/pool/main/x/xkeyboard-config/xkb-data_2.42-1_all.deb' xkb-data_2.42-1_all.deb 789736 MD5Sum:41cd184e1d171bc57537a464e50bf049
+'http://deb.debian.org/debian/pool/main/libx/libxkbcommon/libxkbcommon0_1.7.0-2_arm64.deb' libxkbcommon0_1.7.0-2_arm64.deb 106024 MD5Sum:e3d67a4d84e2520d89f38a557ed1039f
+'http://deb.debian.org/debian/pool/main/libx/libxcb/libxcb-xkb1_1.17.0-2%2bb1_arm64.deb' libxcb-xkb1_1.17.0-2+b1_arm64.deb 128572 MD5Sum:751f1a184abe67266cfd7430e5f415c7
+'http://deb.debian.org/debian/pool/main/libx/libxkbcommon/libxkbcommon-x11-0_1.7.0-2_arm64.deb' libxkbcommon-x11-0_1.7.0-2_arm64.deb 15168 MD5Sum:22d219e07549fd5e3fb52af434054faa
+'http://deb.debian.org/debian/pool/main/k/kitty/kitty_0.41.1-2%2bdeb13u2_arm64.deb' kitty_0.41.1-2+deb13u2_arm64.deb 6572308 MD5Sum:77921d8980fe318c9c793b9b1a9b60fb
+'http://deb.debian.org/debian/pool/main/a/avahi/libavahi-common-data_0.8-16_arm64.deb' libavahi-common-data_0.8-16_arm64.deb 112288 MD5Sum:a5cdaadadd634fa12ed0b8c42f04957f
+'http://deb.debian.org/debian/pool/main/a/avahi/libavahi-common3_0.8-16_arm64.deb' libavahi-common3_0.8-16_arm64.deb 43340 MD5Sum:fe3719e849dcfb18af3bfb930d8bc6f7
+'http://deb.debian.org/debian/pool/main/a/avahi/libavahi-client3_0.8-16_arm64.deb' libavahi-client3_0.8-16_arm64.deb 46740 MD5Sum:98b875e34b1c8592efe0983101abf764
+'http://deb.debian.org/debian/pool/main/c/cairo/libcairo-gobject2_1.18.4-1%2bb1_arm64.deb' libcairo-gobject2_1.18.4-1+b1_arm64.deb 130204 MD5Sum:00d6e035deb0b900ee8cd2b9b6d3a9e0
+'http://deb.debian.org/debian/pool/main/e/e2fsprogs/libcom-err2_1.47.2-3%2bb12_arm64.deb' libcom-err2_1.47.2-3+b12_arm64.deb 24932 MD5Sum:9ee9202e225020b3dda755eb3c01bd05
+'http://deb.debian.org/debian/pool/main/libu/libunistring/libunistring5_1.3-2_arm64.deb' libunistring5_1.3-2_arm64.deb 452856 MD5Sum:faf73e535b17f172564a34c8971e3522
+'http://deb.debian.org/debian/pool/main/libi/libidn2/libidn2-0_2.3.8-2_arm64.deb' libidn2-0_2.3.8-2_arm64.deb 107232 MD5Sum:47086d7eaf7481bfca77080316019e66
+'http://deb.debian.org/debian/pool/main/p/p11-kit/libp11-kit0_0.25.5-3_arm64.deb' libp11-kit0_0.25.5-3_arm64.deb 409108 MD5Sum:dbdc6253bb9c19bfbebfe3a6ec145153
+'http://deb.debian.org/debian/pool/main/libt/libtasn1-6/libtasn1-6_4.20.0-2%2bdeb13u1_arm64.deb' libtasn1-6_4.20.0-2+deb13u1_arm64.deb 47304 MD5Sum:99cc6b244eddd1b10a0c5ad1843da6c1
+'http://deb.debian.org/debian/pool/main/g/gnutls28/libgnutls30t64_3.8.9-3%2bdeb13u4_arm64.deb' libgnutls30t64_3.8.9-3+deb13u4_arm64.deb 1378804 MD5Sum:8ba3742c66fdabbd9344082735b31bab
+'http://deb.debian.org/debian/pool/main/k/krb5/libkrb5support0_1.21.3-5%2bdeb13u1_arm64.deb' libkrb5support0_1.21.3-5+deb13u1_arm64.deb 32508 MD5Sum:45ad6610821eb7a7f7041f3ec8749cc7
+'http://deb.debian.org/debian/pool/main/k/krb5/libk5crypto3_1.21.3-5%2bdeb13u1_arm64.deb' libk5crypto3_1.21.3-5+deb13u1_arm64.deb 81416 MD5Sum:c8bf0efa3716f167a27d7abebf37ed1e
+'http://deb.debian.org/debian/pool/main/k/keyutils/libkeyutils1_1.6.3-6_arm64.deb' libkeyutils1_1.6.3-6_arm64.deb 9716 MD5Sum:99c1055d83f9c4aeb81adf8007bcdf04
+'http://deb.debian.org/debian/pool/main/k/krb5/libkrb5-3_1.21.3-5%2bdeb13u1_arm64.deb' libkrb5-3_1.21.3-5+deb13u1_arm64.deb 308256 MD5Sum:11797c4ef48f45575581133a114f97ae
+'http://deb.debian.org/debian/pool/main/k/krb5/libgssapi-krb5-2_1.21.3-5%2bdeb13u1_arm64.deb' libgssapi-krb5-2_1.21.3-5+deb13u1_arm64.deb 127624 MD5Sum:c6764c2e97c8a986f6d2ee2fd774876d
+'http://deb.debian.org/debian/pool/main/c/cups/libcups2t64_2.4.10-3%2bdeb13u2_arm64.deb' libcups2t64_2.4.10-3+deb13u2_arm64.deb 235728 MD5Sum:95b6e39e163d1b76d418a88d15a7c941
+'http://deb.debian.org/debian/pool/main/libd/libdatrie/libdatrie1_0.2.13-3%2bb1_arm64.deb' libdatrie1_0.2.13-3+b1_arm64.deb 37596 MD5Sum:4b37edaa17a824ec04c4a8f6bca005d0
+'http://deb.debian.org/debian/pool/main/d/dav1d/libdav1d7_1.5.1-1_arm64.deb' libdav1d7_1.5.1-1_arm64.deb 252128 MD5Sum:280ea0979224c5cb81c437e07801e256
+'http://deb.debian.org/debian/pool/main/libd/libde265/libde265-0_1.0.15-1%2bdeb13u2_arm64.deb' libde265-0_1.0.15-1+deb13u2_arm64.deb 153012 MD5Sum:77d37f215989fb3b43013f847908a441
+'http://deb.debian.org/debian/pool/main/libd/libdeflate/libdeflate0_1.23-2_arm64.deb' libdeflate0_1.23-2_arm64.deb 42376 MD5Sum:ef53f2a6a44d5b412f9c2661f374b689
+'http://deb.debian.org/debian/pool/main/libd/libdrm/libdrm-common_2.4.124-2_all.deb' libdrm-common_2.4.124-2_all.deb 8288 MD5Sum:d88988b4eefb036b42c8e3fa8afa74b6
+'http://deb.debian.org/debian/pool/main/libd/libdrm/libdrm2_2.4.124-2_arm64.deb' libdrm2_2.4.124-2_arm64.deb 38304 MD5Sum:865c5aa834e64c87909c4cc6432c6c83
+'http://deb.debian.org/debian/pool/main/libd/libdrm/libdrm-amdgpu1_2.4.124-2_arm64.deb' libdrm-amdgpu1_2.4.124-2_arm64.deb 21828 MD5Sum:de4b8024c570a788e088b9435ffe42f2
+'http://deb.debian.org/debian/pool/main/libe/libedit/libedit2_3.1-20250104-1_arm64.deb' libedit2_3.1-20250104-1_arm64.deb 89296 MD5Sum:2ed86497112d630d9973a4041d1e7af9
+'http://deb.debian.org/debian/pool/main/e/elfutils/libelf1t64_0.192-4_arm64.deb' libelf1t64_0.192-4_arm64.deb 189080 MD5Sum:a615a526a971d5ff78073b6bc4f5466a
+'http://deb.debian.org/debian/pool/main/libf/libfile-readbackwards-perl/libfile-readbackwards-perl_1.06-2_all.deb' libfile-readbackwards-perl_1.06-2_all.deb 11640 MD5Sum:195f24dee60dd11a04e19751440beb39
+'http://deb.debian.org/debian/pool/main/f/fribidi/libfribidi0_1.0.16-1_arm64.deb' libfribidi0_1.0.16-1_arm64.deb 26460 MD5Sum:751408d7b244f927f90ac9594fbadc75
+'http://deb.debian.org/debian/pool/main/w/wayland/libwayland-server0_1.23.1-3_arm64.deb' libwayland-server0_1.23.1-3_arm64.deb 33656 MD5Sum:af321952ad41c00bdde312b4caeb98c3
+'http://deb.debian.org/debian/pool/main/libx/libxml2/libxml2_2.12.7%2bdfsg%2breally2.9.14-2.1%2bdeb13u3_arm64.deb' libxml2_2.12.7+dfsg+really2.9.14-2.1+deb13u3_arm64.deb 631428 MD5Sum:a9e8d99406f5d5185074c9cb4523cec9
+'http://deb.debian.org/debian/pool/main/z/z3/libz3-4_4.13.3-1_arm64.deb' libz3-4_4.13.3-1_arm64.deb 7506868 MD5Sum:484bf18daaeb4fab0c8a1d7d53d6714f
+'http://deb.debian.org/debian/pool/main/l/llvm-toolchain-19/libllvm19_19.1.7-3%2bb1_arm64.deb' libllvm19_1%3a19.1.7-3+b1_arm64.deb 23285344 MD5Sum:7559baa773117c7b713d8104645662c1
+'http://deb.debian.org/debian/pool/main/l/lm-sensors/libsensors-config_3.6.2-2_all.deb' libsensors-config_1%3a3.6.2-2_all.deb 16236 MD5Sum:9d468823435bd29c9fe580b1db754ae3
+'http://deb.debian.org/debian/pool/main/l/lm-sensors/libsensors5_3.6.2-2_arm64.deb' libsensors5_1%3a3.6.2-2_arm64.deb 36444 MD5Sum:555d2f6e9dd9240483bd7af12ea3ab9b
+'http://deb.debian.org/debian/pool/main/libx/libxcb/libxcb-dri3-0_1.17.0-2%2bb1_arm64.deb' libxcb-dri3-0_1.17.0-2+b1_arm64.deb 107068 MD5Sum:830774967ee45ec4e219063376211913
+'http://deb.debian.org/debian/pool/main/libx/libxcb/libxcb-present0_1.17.0-2%2bb1_arm64.deb' libxcb-present0_1.17.0-2+b1_arm64.deb 105784 MD5Sum:ae4345b6c812b55d4b8b049b448f9b59
+'http://deb.debian.org/debian/pool/main/libx/libxcb/libxcb-randr0_1.17.0-2%2bb1_arm64.deb' libxcb-randr0_1.17.0-2+b1_arm64.deb 116736 MD5Sum:e2c98e604e2ac625bf5ff473d93e1b35
+'http://deb.debian.org/debian/pool/main/libx/libxcb/libxcb-sync1_1.17.0-2%2bb1_arm64.deb' libxcb-sync1_1.17.0-2+b1_arm64.deb 108792 MD5Sum:30f568b528cec05d5a71fe754dfea7db
+'http://deb.debian.org/debian/pool/main/libx/libxcb/libxcb-xfixes0_1.17.0-2%2bb1_arm64.deb' libxcb-xfixes0_1.17.0-2+b1_arm64.deb 109644 MD5Sum:9cd0238b44d4c929c5b8ba7c3bd1002e
+'http://deb.debian.org/debian/pool/main/libx/libxshmfence/libxshmfence1_1.3.3-1_arm64.deb' libxshmfence1_1.3.3-1_arm64.deb 11104 MD5Sum:99ce6f6db1f51fd59d43bc9cee1831a3
+'http://deb.debian.org/debian/pool/main/m/mesa/mesa-libgallium_25.0.7-2%2bdeb13u1_arm64.deb' mesa-libgallium_25.0.7-2+deb13u1_arm64.deb 8032536 MD5Sum:9abc0145cfc5f58574ec8406cf7ce683
+'http://deb.debian.org/debian/pool/main/m/mesa/libgbm1_25.0.7-2%2bdeb13u1_arm64.deb' libgbm1_25.0.7-2+deb13u1_arm64.deb 44144 MD5Sum:7dfa597a81ff02d43ddc4c22413a7074
+'http://deb.debian.org/debian/pool/main/g/gdk-pixbuf/libgdk-pixbuf2.0-common_2.42.12%2bdfsg-4%2bdeb13u1_all.deb' libgdk-pixbuf2.0-common_2.42.12+dfsg-4+deb13u1_all.deb 311852 MD5Sum:4a155847d916d6db4bb869eb468341ed
+'http://deb.debian.org/debian/pool/main/s/shared-mime-info/shared-mime-info_2.4-5%2bb2_arm64.deb' shared-mime-info_2.4-5+b2_arm64.deb 756268 MD5Sum:460cd921bf615715144741803f3c10ee
+'http://deb.debian.org/debian/pool/main/libj/libjpeg-turbo/libjpeg62-turbo_2.1.5-4_arm64.deb' libjpeg62-turbo_1%3a2.1.5-4_arm64.deb 172784 MD5Sum:758111721e42876d7d747590af00c595
+'http://deb.debian.org/debian/pool/main/j/jbigkit/libjbig0_2.1-6.1%2bb2_arm64.deb' libjbig0_2.1-6.1+b2_arm64.deb 30360 MD5Sum:06074eb18d154d8cac04b97ed90bd262
+'http://deb.debian.org/debian/pool/main/l/lerc/liblerc4_4.0.0%2bds-5_arm64.deb' liblerc4_4.0.0+ds-5_arm64.deb 146184 MD5Sum:376e38e3d65123d30d3212d4463bced9
+'http://deb.debian.org/debian/pool/main/libw/libwebp/libsharpyuv0_1.5.0-0.1_arm64.deb' libsharpyuv0_1.5.0-0.1_arm64.deb 114456 MD5Sum:6143a93112b52815db2656b6ca9548f3
+'http://deb.debian.org/debian/pool/main/libw/libwebp/libwebp7_1.5.0-0.1_arm64.deb' libwebp7_1.5.0-0.1_arm64.deb 271148 MD5Sum:0bdff7bdf9375f77808b4cb20515ced6
+'http://deb.debian.org/debian/pool/main/t/tiff/libtiff6_4.7.0-3%2bdeb13u3_arm64.deb' libtiff6_4.7.0-3+deb13u3_arm64.deb 325232 MD5Sum:663c60f3559787976656bd89a3094622
+'http://deb.debian.org/debian/pool/main/g/gdk-pixbuf/libgdk-pixbuf-2.0-0_2.42.12%2bdfsg-4%2bdeb13u1_arm64.deb' libgdk-pixbuf-2.0-0_2.42.12+dfsg-4+deb13u1_arm64.deb 131480 MD5Sum:1d0c3eb2e6004571c8e9620ad34b720a
+'http://deb.debian.org/debian/pool/main/g/giflib/libgif7_5.2.2-1%2bdeb13u1_arm64.deb' libgif7_5.2.2-1+deb13u1_arm64.deb 44120 MD5Sum:3c22fada7caadd97c7d25fa3eb2fab7b
+'http://deb.debian.org/debian/pool/main/libg/libglvnd/libglvnd0_1.7.0-1%2bb2_arm64.deb' libglvnd0_1.7.0-1+b2_arm64.deb 41588 MD5Sum:a84a9a30a34a997e69ad2d63e772f49b
+'http://deb.debian.org/debian/pool/main/libx/libxcb/libxcb-glx0_1.17.0-2%2bb1_arm64.deb' libxcb-glx0_1.17.0-2+b1_arm64.deb 122608 MD5Sum:82939b5ccd4001341c2968e9cf0aadbe
+'http://deb.debian.org/debian/pool/main/libx/libxxf86vm/libxxf86vm1_1.1.4-1%2bb4_arm64.deb' libxxf86vm1_1%3a1.1.4-1+b4_arm64.deb 19176 MD5Sum:aec572da81306ec202cc66dbeb2da3d9
+'http://deb.debian.org/debian/pool/main/v/vulkan-loader/libvulkan1_1.4.309.0-1_arm64.deb' libvulkan1_1.4.309.0-1_arm64.deb 126808 MD5Sum:84a69b1e16f87268da91ae130fcacd4a
+'http://deb.debian.org/debian/pool/main/m/mesa/libgl1-mesa-dri_25.0.7-2%2bdeb13u1_arm64.deb' libgl1-mesa-dri_25.0.7-2+deb13u1_arm64.deb 45852 MD5Sum:a7a5465ab86922af548c462e86e3b298
+'http://deb.debian.org/debian/pool/main/m/mesa/libglx-mesa0_25.0.7-2%2bdeb13u1_arm64.deb' libglx-mesa0_25.0.7-2+deb13u1_arm64.deb 142320 MD5Sum:895349960e133181801731081827df85
+'http://deb.debian.org/debian/pool/main/libg/libglvnd/libglx0_1.7.0-1%2bb2_arm64.deb' libglx0_1.7.0-1+b2_arm64.deb 31080 MD5Sum:5a0e4103edffd7ec3f0c223ca79b2afa
+'http://deb.debian.org/debian/pool/main/libg/libglvnd/libgl1_1.7.0-1%2bb2_arm64.deb' libgl1_1.7.0-1+b2_arm64.deb 90876 MD5Sum:871181445aa5412aca32f53cec7e4625
+'http://deb.debian.org/debian/pool/main/g/ghostscript/libgs-common_10.05.1%7edfsg-1%2bdeb13u3_all.deb' libgs-common_10.05.1~dfsg-1+deb13u3_all.deb 148352 MD5Sum:052b9eaea2197fcb87b5d80a730caf94
+'http://deb.debian.org/debian/pool/main/g/ghostscript/libgs10-common_10.05.1%7edfsg-1%2bdeb13u3_all.deb' libgs10-common_10.05.1~dfsg-1+deb13u3_all.deb 479360 MD5Sum:2b921b1fe1221f4d5eb62893eb51e435
+'http://deb.debian.org/debian/pool/main/libi/libidn/libidn12_1.43-1_arm64.deb' libidn12_1.43-1_arm64.deb 47180 MD5Sum:34b1d05530ac832a5a0fa9099bf15bd6
+'http://deb.debian.org/debian/pool/main/i/ijs/libijs-0.35_0.35-15.2_arm64.deb' libijs-0.35_0.35-15.2_arm64.deb 14564 MD5Sum:ca173aab56ee2706d72e48c11f9324a4
+'http://deb.debian.org/debian/pool/main/j/jbig2dec/libjbig2dec0_0.20-1%2bdeb13u1_arm64.deb' libjbig2dec0_0.20-1+deb13u1_arm64.deb 59880 MD5Sum:53cb230e0d2632993e1ddde7fd4e25af
+'http://deb.debian.org/debian/pool/main/o/openjpeg2/libopenjp2-7_2.5.3-2.1%7edeb13u2_arm64.deb' libopenjp2-7_2.5.3-2.1~deb13u2_arm64.deb 189464 MD5Sum:16a645f8864b137943408400498e6b36
+'http://deb.debian.org/debian/pool/main/libp/libpaper/libpaper2_2.2.5-0.3%2bb2_arm64.deb' libpaper2_2.2.5-0.3+b2_arm64.deb 16640 MD5Sum:538cd5706e1dc373a46c04a649bb27d0
+'http://deb.debian.org/debian/pool/main/libi/libice/libice6_1.1.1-1_arm64.deb' libice6_2%3a1.1.1-1_arm64.deb 62148 MD5Sum:67af7e4607f27e926359a9a347785cc1
+'http://deb.debian.org/debian/pool/main/libs/libsm/libsm6_1.2.6-1_arm64.deb' libsm6_2%3a1.2.6-1_arm64.deb 36364 MD5Sum:ba1b7325f62aa85b319f38a0f5ac7da9
+'http://deb.debian.org/debian/pool/main/libx/libxt/libxt6t64_1.2.1-1.2%2bb2_arm64.deb' libxt6t64_1%3a1.2.1-1.2+b2_arm64.deb 173304 MD5Sum:988b110c0c9d6992a2cf04c9626c6677
+'http://deb.debian.org/debian/pool/main/g/ghostscript/libgs10_10.05.1%7edfsg-1%2bdeb13u3_arm64.deb' libgs10_10.05.1~dfsg-1+deb13u3_arm64.deb 2357324 MD5Sum:a65b0d4523c939bd699c6eeda829c99f
+'http://deb.debian.org/debian/pool/main/libh/libheif/libheif-plugin-libde265_1.23.6-2%7edeb13u1_arm64.deb' libheif-plugin-libde265_1.23.6-2~deb13u1_arm64.deb 20144 MD5Sum:aecda59eb01b8efed180682c7aa41811
+'http://deb.debian.org/debian/pool/main/libh/libheif/libheif1_1.23.6-2%7edeb13u1_arm64.deb' libheif1_1.23.6-2~deb13u1_arm64.deb 710288 MD5Sum:43f8ddeb782bacf9d7082903b6241fd7
+'http://deb.debian.org/debian/pool/main/libh/libheif/libheif-plugin-dav1d_1.23.6-2%7edeb13u1_arm64.deb' libheif-plugin-dav1d_1.23.6-2~deb13u1_arm64.deb 22124 MD5Sum:39215ce6069a63edbf1ce75e12496381
+'http://deb.debian.org/debian/pool/main/h/highway/libhwy1t64_1.2.0-2%2bb2_arm64.deb' libhwy1t64_1.2.0-2+b2_arm64.deb 499300 MD5Sum:1ca661e780615624caad6c26952fe548
+'http://deb.debian.org/debian/pool/main/libi/libid3tag/libid3tag0_0.16.3-1_arm64.deb' libid3tag0_0.16.3-1_arm64.deb 33240 MD5Sum:067d68ce513a0cc94bd6c2d98073c3f8
+'http://deb.debian.org/debian/pool/main/j/jpeg-xl/libjxl0.11_0.11.2-0.1%7edeb13u3_arm64.deb' libjxl0.11_0.11.2-0.1~deb13u3_arm64.deb 886772 MD5Sum:aeacc28c57971da1f2c4796773c041e2
+'http://deb.debian.org/debian/pool/main/libt/libthai/libthai-data_0.1.29-2_all.deb' libthai-data_0.1.29-2_all.deb 167504 MD5Sum:dcad33696efc1f34f13945164a42e5df
+'http://deb.debian.org/debian/pool/main/libt/libthai/libthai0_0.1.29-2%2bb1_arm64.deb' libthai0_0.1.29-2+b1_arm64.deb 48440 MD5Sum:ac4307b7686ed1eeb06d54d97bb2a56d
+'http://deb.debian.org/debian/pool/main/p/pango1.0/libpango-1.0-0_1.56.3-1_arm64.deb' libpango-1.0-0_1.56.3-1_arm64.deb 212956 MD5Sum:4d39207955dd04dd2a3a4f28323b142f
+'http://deb.debian.org/debian/pool/main/p/pango1.0/libpangoft2-1.0-0_1.56.3-1_arm64.deb' libpangoft2-1.0-0_1.56.3-1_arm64.deb 52940 MD5Sum:ff5ab37ddb23c21310a3deab28397530
+'http://deb.debian.org/debian/pool/main/p/pango1.0/libpangocairo-1.0-0_1.56.3-1_arm64.deb' libpangocairo-1.0-0_1.56.3-1_arm64.deb 33676 MD5Sum:391f87e685b379e858dcf189a1479bba
+'http://deb.debian.org/debian/pool/main/libr/librsvg/librsvg2-2_2.60.0%2bdfsg-1%2bdeb13u1_arm64.deb' librsvg2-2_2.60.0+dfsg-1+deb13u1_arm64.deb 1583652 MD5Sum:92c5f0fb62fa692e8212051b72453a45
+'http://deb.debian.org/debian/pool/main/libs/libspectre/libspectre1_0.2.12-1%2bb2_arm64.deb' libspectre1_0.2.12-1+b2_arm64.deb 48668 MD5Sum:a4169a71e2d97fa907e9818d6b0f568b
+'http://deb.debian.org/debian/pool/main/libw/libwebp/libwebpdemux2_1.5.0-0.1_arm64.deb' libwebpdemux2_1.5.0-0.1_arm64.deb 113008 MD5Sum:ff5b6ca8bc2723e14572f3d844451168
+'http://deb.debian.org/debian/pool/main/i/imlib2/libimlib2t64_1.12.4-2_arm64.deb' libimlib2t64_1.12.4-2_arm64.deb 200876 MD5Sum:2d840fd25b9649960455df13cfe74cde
+'http://deb.debian.org/debian/pool/main/libx/libxinerama/libxinerama1_1.1.4-3%2bb4_arm64.deb' libxinerama1_2%3a1.1.4-3+b4_arm64.deb 16028 MD5Sum:9d925548f7f2875a805df93382555213
+'http://deb.debian.org/debian/pool/main/libx/libxrandr/libxrandr2_1.5.4-1%2bb3_arm64.deb' libxrandr2_2%3a1.5.4-1+b3_arm64.deb 35932 MD5Sum:b5d531fe8a3446bbe866c09447f903ce
+'http://deb.debian.org/debian/pool/main/o/openbox/libobt2v5_3.6.1-12%2bb2_arm64.deb' libobt2v5_3.6.1-12+b2_arm64.deb 54120 MD5Sum:550c6700644e032422f9401ece69663b
+'http://deb.debian.org/debian/pool/main/x/xft/libxft2_2.3.6-1%2bb4_arm64.deb' libxft2_2.3.6-1+b4_arm64.deb 51588 MD5Sum:d03f944d202b8f36a4cc7e2865832ca7
+'http://deb.debian.org/debian/pool/main/p/pango1.0/libpangoxft-1.0-0_1.56.3-1_arm64.deb' libpangoxft-1.0-0_1.56.3-1_arm64.deb 27108 MD5Sum:6abf99a08e05327569863315d9a28fe6
+'http://deb.debian.org/debian/pool/main/o/openbox/libobrender32v5_3.6.1-12%2bb2_arm64.deb' libobrender32v5_3.6.1-12+b2_arm64.deb 61392 MD5Sum:2efdd77d43152957526cc38ded1d9a15
+'http://deb.debian.org/debian/pool/main/x/xcb-util/libxcb-util1_0.4.1-1_arm64.deb' libxcb-util1_0.4.1-1_arm64.deb 23564 MD5Sum:df268c996dc6f1f76b6a8910974b8026
+'http://deb.debian.org/debian/pool/main/s/startup-notification/libstartup-notification0_0.12-8_arm64.deb' libstartup-notification0_0.12-8_arm64.deb 20636 MD5Sum:0cef730a46aa54a829c4e88b529f118e
+'http://deb.debian.org/debian/pool/main/libu/libutempter/libutempter0_1.2.1-4_arm64.deb' libutempter0_1.2.1-4_arm64.deb 9216 MD5Sum:bc2beac1b331c56cafd9f0496eff167b
+'http://deb.debian.org/debian/pool/main/libx/libxmu/libxmu6_1.1.3-3%2bb4_arm64.deb' libxmu6_2%3a1.1.3-3+b4_arm64.deb 55748 MD5Sum:68a62e52332763c9dbe600ab077d3ebc
+'http://deb.debian.org/debian/pool/main/libx/libxpm/libxpm4_3.5.17-1%2bdeb13u1_arm64.deb' libxpm4_1%3a3.5.17-1+deb13u1_arm64.deb 52884 MD5Sum:74e7456470aae8e01dc846129dcc6af1
+'http://deb.debian.org/debian/pool/main/libx/libxaw/libxaw7_1.0.16-1_arm64.deb' libxaw7_2%3a1.0.16-1_arm64.deb 194860 MD5Sum:0c9a1c950a3fd761db8d3fc96f7eead6
+'http://deb.debian.org/debian/pool/main/libx/libxcvt/libxcvt0_0.1.3-1_arm64.deb' libxcvt0_0.1.3-1_arm64.deb 5496 MD5Sum:4aaf2687b4a62cc91de7f16b352ce270
+'http://deb.debian.org/debian/pool/main/libx/libxfont/libxfont2_2.0.6-1%2bdeb13u1_arm64.deb' libxfont2_1%3a2.0.6-1+deb13u1_arm64.deb 124836 MD5Sum:1c2d88d85985386bf6d7999afdef9502
+'http://deb.debian.org/debian/pool/main/libx/libxi/libxi6_1.8.2-1_arm64.deb' libxi6_2%3a1.8.2-1_arm64.deb 77768 MD5Sum:aa72d26396073b33da30a70a49717be3
+'http://deb.debian.org/debian/pool/main/libx/libxkbfile/libxkbfile1_1.1.0-1%2bb4_arm64.deb' libxkbfile1_1%3a1.1.0-1+b4_arm64.deb 72440 MD5Sum:286698791df7966e4be83a8c4bcba62e
+'http://deb.debian.org/debian/pool/main/libx/libxmu/libxmuu1_1.1.3-3%2bb4_arm64.deb' libxmuu1_2%3a1.1.3-3+b4_arm64.deb 21996 MD5Sum:cd24a6eb649a2463eb1ef203a4f9dcaa
+'http://deb.debian.org/debian/pool/main/o/openbox/openbox_3.6.1-12%2bb2_arm64.deb' openbox_3.6.1-12+b2_arm64.deb 286272 MD5Sum:b952b7d200be754d474f5d4ecbb393c2
+'http://deb.debian.org/debian/pool/main/t/tigervnc/tigervnc-common_1.15.0%2bdfsg-2.1%7edeb13u1_arm64.deb' tigervnc-common_1.15.0+dfsg-2.1~deb13u1_arm64.deb 91768 MD5Sum:a1e659925a7327832903db609db4e746
+'http://deb.debian.org/debian/pool/main/x/x11-xkb-utils/x11-xkb-utils_7.7%2b9_arm64.deb' x11-xkb-utils_7.7+9_arm64.deb 149276 MD5Sum:5977ddd90e43016c28d81fbd8e1b1d8e
+'http://deb.debian.org/debian/pool/main/x/xauth/xauth_1.1.2-1.1_arm64.deb' xauth_1%3a1.1.2-1.1_arm64.deb 35428 MD5Sum:7b55234a199eef4599b441355d97bed4
+'http://deb.debian.org/debian/pool/main/t/tigervnc/tigervnc-standalone-server_1.15.0%2bdfsg-2.1%7edeb13u1_arm64.deb' tigervnc-standalone-server_1.15.0+dfsg-2.1~deb13u1_arm64.deb 992132 MD5Sum:ec4a6d9896a183c5d3d005fecfe8f733
+'http://deb.debian.org/debian/pool/main/x/x11-xserver-utils/x11-xserver-utils_7.7%2b11_arm64.deb' x11-xserver-utils_7.7+11_arm64.deb 156400 MD5Sum:43e69043b8e5e473772d6bc0df2d1ce6
+'http://deb.debian.org/debian/pool/main/x/xbitmaps/xbitmaps_1.1.1-2.2_all.deb' xbitmaps_1.1.1-2.2_all.deb 25096 MD5Sum:5c1738174b07f221b91f95b1ad27739b
+'http://deb.debian.org/debian/pool/main/x/xterm/xterm_398-1_arm64.deb' xterm_398-1_arm64.deb 858228 MD5Sum:38c4f364f26d968f2efdffee659384e6
+'http://deb.debian.org/debian/pool/main/z/zsh/zsh-common_5.9-8_all.deb' zsh-common_5.9-8_all.deb 4145676 MD5Sum:6e89707e7c10e70eb443b36b5da185be
+'http://deb.debian.org/debian/pool/main/z/zsh/zsh_5.9-8%2bb25_arm64.deb' zsh_5.9-8+b25_arm64.deb 844652 MD5Sum:725fe239a5ab02e489ea394e118efc20

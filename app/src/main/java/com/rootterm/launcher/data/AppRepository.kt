@@ -1,12 +1,13 @@
 package com.rootterm.launcher.data
 
+import androidx.core.graphics.scale
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.net.Uri
+import androidx.core.net.toUri
 import android.provider.Settings
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
@@ -22,7 +23,8 @@ data class AppInfo(
     val label: String,
     val packageName: String,
     val icon: ImageBitmap?,
-    val isSystemApp: Boolean
+    val isSystemApp: Boolean,
+    val frozen: Boolean = false
 )
 
 @Immutable
@@ -45,7 +47,7 @@ class AppRepository(private val context: Context) {
         val intent = Intent(Intent.ACTION_MAIN, null).apply {
             addCategory(Intent.CATEGORY_LAUNCHER)
         }
-        val resolveList = pm.queryIntentActivities(intent, PackageManager.MATCH_ALL)
+        val resolveList = pm.queryIntentActivities(intent, PackageManager.MATCH_ALL or PackageManager.MATCH_DISABLED_COMPONENTS)
         val seenPackages = HashSet<String>(resolveList.size)
         val apps = ArrayList<AppInfo>(resolveList.size)
 
@@ -53,7 +55,12 @@ class AppRepository(private val context: Context) {
             val pkg = resolveInfo.activityInfo.packageName
             if (pkg == context.packageName || !seenPackages.add(pkg)) continue
 
-            val label = resolveInfo.loadLabel(pm)?.toString()?.trim().orEmpty().ifEmpty { pkg }
+            val frozen = !resolveInfo.activityInfo.applicationInfo.enabled
+            if (!frozen && !resolveInfo.activityInfo.enabled) {
+                seenPackages.remove(pkg)
+                continue
+            }
+            val label = (if (frozen) "❄ " else "") + resolveInfo.loadLabel(pm).toString().trim().ifEmpty { pkg }
             val iconBitmap = androidIconCache[pkg] ?: try {
                 resolveInfo.loadIcon(pm).toBitmap(width = 112, height = 112).asImageBitmap().also {
                     androidIconCache[pkg] = it
@@ -65,7 +72,7 @@ class AppRepository(private val context: Context) {
             val isSystem = (resolveInfo.activityInfo.applicationInfo.flags and
                     ApplicationInfo.FLAG_SYSTEM) != 0
 
-            apps.add(AppInfo(label, pkg, iconBitmap, isSystem))
+            apps.add(AppInfo(label, pkg, iconBitmap, isSystem, frozen))
         }
         apps.sortedBy { it.label.lowercase() }
     }
@@ -201,7 +208,7 @@ class AppRepository(private val context: Context) {
             p.waitFor()
             rawBmp?.let {
                 val scaled = if (it.width > 128 || it.height > 128) {
-                    Bitmap.createScaledBitmap(it, 112, 112, true)
+                    it.scale(112, 112, true)
                 } else {
                     it
                 }
@@ -227,7 +234,7 @@ class AppRepository(private val context: Context) {
 
     fun openAppInfo(packageName: String) {
         val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-            data = Uri.parse("package:$packageName")
+            data = "package:$packageName".toUri()
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         context.startActivity(intent)
@@ -235,7 +242,7 @@ class AppRepository(private val context: Context) {
 
     fun uninstallApp(packageName: String) {
         val intent = Intent(Intent.ACTION_DELETE).apply {
-            data = Uri.parse("package:$packageName")
+            data = "package:$packageName".toUri()
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         context.startActivity(intent)

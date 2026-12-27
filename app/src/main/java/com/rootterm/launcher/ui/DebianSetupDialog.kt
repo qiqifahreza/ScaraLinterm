@@ -41,18 +41,16 @@ import androidx.compose.ui.unit.sp
 fun DebianSetupDialog(
     visible: Boolean,
     isSubmitting: Boolean,
-    initialHostname: String = "scara-linux",
-    initialUsername: String = "scara",
     onDismiss: () -> Unit,
     onSubmit: (hostname: String, username: String, userPass: String, rootPass: String, defaultAsUser: Boolean) -> Unit
 ) {
     if (!visible) return
 
-    var hostname by remember(visible, initialHostname) { mutableStateOf(initialHostname.ifBlank { "scara-linux" }) }
-    var username by remember(visible, initialUsername) { mutableStateOf(initialUsername.ifBlank { "scara" }) }
-    var userPass by remember(visible) { mutableStateOf("") }
-    var rootPass by remember(visible) { mutableStateOf("") }
-    var defaultAsUser by remember(visible) { mutableStateOf(true) }
+    var hostname by remember { mutableStateOf("rootterm") }
+    var username by remember { mutableStateOf("user") }
+    var userPass by remember { mutableStateOf("") }
+    var rootPass by remember { mutableStateOf("") }
+    var defaultAsUser by remember { mutableStateOf(true) }
 
     AlertDialog(
         onDismissRequest = { if (!isSubmitting) onDismiss() },
@@ -69,15 +67,15 @@ fun DebianSetupDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Blank password: password login is locked and sudo is passwordless. Set a password: sudo asks for it.",
+                    text = "Leave User Password empty for NOPASSWD sudo (password login locked). Leave Root Password empty to keep root login locked.",
                     color = Color(0xFFB0BEC5),
                     fontFamily = FontFamily.Monospace,
-                    fontSize = 11.sp
+                    fontSize = 10.5.sp
                 )
                 SetupField("Hostname", hostname, { hostname = it })
                 SetupField("Username", username, { username = it })
-                SetupField("User Password", userPass, { userPass = it }, isPassword = true)
-                SetupField("Root Password", rootPass, { rootPass = it }, isPassword = true)
+                SetupField("User Password (optional)", userPass, { userPass = it }, isPassword = true)
+                SetupField("Root Password (optional)", rootPass, { rootPass = it }, isPassword = true)
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -90,7 +88,7 @@ fun DebianSetupDialog(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "Start terminal as user (sudo enabled)",
+                        text = "Start Debian terminal as user (sudo enabled)",
                         color = Color.White,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 11.sp

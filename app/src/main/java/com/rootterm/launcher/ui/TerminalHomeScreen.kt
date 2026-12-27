@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -72,18 +74,14 @@ import kotlin.math.abs
 private val MatrixGreen = Color(0xFF00FF66)
 private val NeonCyan = Color(0xFF00E5FF)
 private val DebianPink = Color(0xFFD70A53)
-private val AdbAmber = Color(0xFFFFD740)
+private val Amber = Color(0xFFFFD740)
 private val TerminalBg = Color(0xA6070A0E)
-
-private fun shellModeColor(mode: ShellMode, userColor: Color = NeonCyan): Color = when (mode) {
-    ShellMode.DEBIAN -> DebianPink
-    ShellMode.ANDROID_ROOT -> MatrixGreen
-    ShellMode.SHIZUKU_ADB -> AdbAmber
-    ShellMode.ANDROID_USER -> userColor
-}
 
 @Composable
 fun TerminalHomeScreen(
+    kitty: com.rootterm.launcher.data.ActiveLinuxWindow?,
+    resizeKitty: (Int, Int, Int) -> Unit,
+    disconnected: (Int) -> Unit,
     telemetry: TelemetryState,
     timeFlow: StateFlow<String>,
     workspaces: List<WorkspaceInfo>,
@@ -102,16 +100,14 @@ fun TerminalHomeScreen(
     onResetModifiers: () -> Unit,
     onSendRaw: (String) -> Unit,
     onCycleMode: () -> Unit,
-    onInstallDebian: () -> Unit,
     onWmClick: () -> Unit,
     onClear: () -> Unit,
     onDoubleTapLock: () -> Unit,
     onTerminalViewportChanged: (Int, Int) -> Unit,
     onOpenDrawer: () -> Unit
 ) {
+    var remote by remember(kitty) { mutableStateOf<NativeVncSurfaceView?>(null) }
     var terminalViewRef by remember { mutableStateOf<TerminalView?>(null) }
-    val lastRenderedTick = remember { longArrayOf(-1L) }
-
     val ctrlState by rememberUpdatedState(ctrlActive)
     val altState by rememberUpdatedState(altActive)
     val fnState by rememberUpdatedState(fnActive)
@@ -134,7 +130,6 @@ fun TerminalHomeScreen(
             onDoubleTapLock = onDoubleTapLock
         )
 
-        // Real PTY TerminalView + Gesture Slide Kanan/Kiri untuk ganti Workspace
         Box(
             modifier = Modifier
                 .weight(1f)
@@ -164,7 +159,18 @@ fun TerminalHomeScreen(
                     }
                 }
         ) {
-            AndroidView(
+            if (kitty != null) androidx.compose.runtime.key(kitty.port) {
+                AndroidView(factory = { ctx ->
+                    NativeVncSurfaceView(ctx, kitty.displayNum, "127.0.0.1", kitty.port,
+                        { w, h -> resizeKitty(kitty.displayNum, w, h) },
+                        { disconnected(kitty.port) }).apply {
+                            remote = this
+                            openImeOnTap = true
+                            post { requestFocus() }
+                        }
+                }, update = { it.modifiers(ctrlActive, altActive, fnActive, onResetModifiers) },
+                    modifier = Modifier.fillMaxSize())
+            } else AndroidView(
                 factory = { ctx ->
                     TerminalView(ctx, null).apply {
                         layoutParams = ViewGroup.LayoutParams(
@@ -192,7 +198,7 @@ fun TerminalHomeScreen(
                             override fun onSingleTapUp(e: MotionEvent?) {
                                 requestFocus()
                                 val imm = ctx.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-                                imm.showSoftInput(this@apply, InputMethodManager.SHOW_IMPLICIT)
+                                imm.showSoftInput(this@apply, 0)
                             }
 
                             override fun shouldBackButtonBeMappedToEscape(): Boolean = false
@@ -202,9 +208,7 @@ fun TerminalHomeScreen(
                             override fun copyModeChanged(copyMode: Boolean) {}
 
                             override fun onKeyDown(keyCode: Int, e: KeyEvent?, session: TerminalSession?): Boolean {
-                                if (ctrlState || altState || fnState) {
-                                    post { onResetModifiers() }
-                                }
+                                if (ctrlState || altState || fnState) post { onResetModifiers() }
                                 return false
                             }
 
@@ -216,26 +220,14 @@ fun TerminalHomeScreen(
                             override fun readShiftKey(): Boolean = false
                             override fun readFnKey(): Boolean = fnState
 
-                            override fun onCodePoint(
-                                codePoint: Int,
-                                ctrlDown: Boolean,
-                                session: TerminalSession?
-                            ): Boolean {
-                                if (ctrlState || altState || fnState) {
-                                    post { onResetModifiers() }
-                                }
+                            override fun onCodePoint(codePoint: Int, ctrlDown: Boolean, session: TerminalSession?): Boolean {
+                                if (ctrlState || altState || fnState) post { onResetModifiers() }
                                 return false
                             }
 
                             override fun onEmulatorSet() {
-                                mEmulator?.mColors?.mCurrentColors?.set(
-                                    TextStyle.COLOR_INDEX_BACKGROUND,
-                                    AndroidColor.TRANSPARENT
-                                )
-                                mEmulator?.mColors?.mCurrentColors?.set(
-                                    TextStyle.COLOR_INDEX_FOREGROUND,
-                                    AndroidColor.WHITE
-                                )
+                                mEmulator?.mColors?.mCurrentColors?.set(TextStyle.COLOR_INDEX_BACKGROUND, AndroidColor.TRANSPARENT)
+                                mEmulator?.mColors?.mCurrentColors?.set(TextStyle.COLOR_INDEX_FOREGROUND, AndroidColor.WHITE)
                                 setTerminalCursorBlinkerState(true, true)
                             }
 
@@ -248,12 +240,10 @@ fun TerminalHomeScreen(
                             override fun logStackTrace(tag: String?, e: Exception?) {}
                         })
 
-                        activeSession?.let { attachSession(it) }
                         terminalViewRef = this
                     }
                 },
                 update = { tv ->
-                    var shouldRedraw = false
                     if (activeSession != null && tv.currentSession !== activeSession) {
                         tv.attachSession(activeSession)
                         tv.post {
@@ -261,19 +251,11 @@ fun TerminalHomeScreen(
                             tv.requestFocus()
                             tv.onScreenUpdated()
                         }
-                        shouldRedraw = true
                     }
-                    if (lastRenderedTick[0] != screenUpdateTick) {
-                        lastRenderedTick[0] = screenUpdateTick
-                        shouldRedraw = true
-                    }
-                    if (shouldRedraw) {
-                        tv.mEmulator?.mColors?.mCurrentColors?.set(
-                            TextStyle.COLOR_INDEX_BACKGROUND,
-                            AndroidColor.TRANSPARENT
-                        )
-                        tv.onScreenUpdated()
-                    }
+                    tv.mEmulator?.mColors?.mCurrentColors?.set(TextStyle.COLOR_INDEX_BACKGROUND, AndroidColor.TRANSPARENT)
+                    @Suppress("UNUSED_EXPRESSION")
+                    screenUpdateTick
+                    tv.onScreenUpdated()
                 },
                 modifier = Modifier.fillMaxSize()
             )
@@ -285,19 +267,20 @@ fun TerminalHomeScreen(
             altActive = altActive,
             fnActive = fnActive,
             onOpenDrawer = onOpenDrawer,
-            onEsc = { onSendRaw("\u001B") },
-            onTab = { onSendRaw("\t") },
+            onHome = { remote?.sendKeySym(0xFF50) ?: sendDpad(terminalViewRef, KeyEvent.KEYCODE_MOVE_HOME) },
+            onEnd = { remote?.sendKeySym(0xFF57) ?: sendDpad(terminalViewRef, KeyEvent.KEYCODE_MOVE_END) },
+            onEsc = { remote?.sendKeySym(0xFF1B) ?: onSendRaw("\u001B") },
+            onTab = { remote?.sendKeySym(0xFF09) ?: onSendRaw("\t") },
             onToggleCtrl = onToggleCtrl,
             onToggleAlt = onToggleAlt,
             onToggleFn = onToggleFn,
-            onArrowUp = { sendDpad(terminalViewRef, KeyEvent.KEYCODE_DPAD_UP) },
-            onArrowDown = { sendDpad(terminalViewRef, KeyEvent.KEYCODE_DPAD_DOWN) },
-            onArrowLeft = { sendDpad(terminalViewRef, KeyEvent.KEYCODE_DPAD_LEFT) },
-            onArrowRight = { sendDpad(terminalViewRef, KeyEvent.KEYCODE_DPAD_RIGHT) },
+            onArrowUp = { remote?.sendKeySym(0xFF52) ?: sendDpad(terminalViewRef, KeyEvent.KEYCODE_DPAD_UP) },
+            onArrowDown = { remote?.sendKeySym(0xFF54) ?: sendDpad(terminalViewRef, KeyEvent.KEYCODE_DPAD_DOWN) },
+            onArrowLeft = { remote?.sendKeySym(0xFF51) ?: sendDpad(terminalViewRef, KeyEvent.KEYCODE_DPAD_LEFT) },
+            onArrowRight = { remote?.sendKeySym(0xFF53) ?: sendDpad(terminalViewRef, KeyEvent.KEYCODE_DPAD_RIGHT) },
             onCycleMode = onCycleMode,
             onWmClick = onWmClick,
-            onInstallDebian = onInstallDebian,
-            onClear = onClear
+            onClear = { remote?.clearScreen() ?: onClear() }
         )
     }
 }
@@ -320,18 +303,15 @@ private fun NeofetchCard(
     onNextWorkspace: () -> Unit,
     onDoubleTapLock: () -> Unit
 ) {
-    val accentColor = shellModeColor(telemetry.shellMode)
+    val accentColor = when (telemetry.shellMode) {
+        ShellMode.DEBIAN -> DebianPink
+        ShellMode.ANDROID_ROOT -> MatrixGreen
+        ShellMode.SHIZUKU_ADB -> Amber
+        ShellMode.ANDROID_USER -> NeonCyan
+    }
     val ramPct = if (telemetry.ramTotalMb > 0) (telemetry.ramUsedMb * 100) / telemetry.ramTotalMb else 0
-    val storagePct = if (telemetry.storageTotalGb > 0.0) {
-        ((telemetry.storageUsedGb * 100.0) / telemetry.storageTotalGb).toInt()
-    } else 0
-    val storageStr = String.format(
-        Locale.US,
-        "%.1f / %.1f GB (%d%%)",
-        telemetry.storageUsedGb,
-        telemetry.storageTotalGb,
-        storagePct
-    )
+    val storagePct = if (telemetry.storageTotalGb > 0.0) ((telemetry.storageUsedGb * 100.0) / telemetry.storageTotalGb).toInt() else 0
+    val storageStr = String.format(Locale.US, "%.1f / %.1f GB (%d%%)", telemetry.storageUsedGb, telemetry.storageTotalGb, storagePct)
 
     Column(
         modifier = Modifier
@@ -340,27 +320,19 @@ private fun NeofetchCard(
             .clip(RoundedCornerShape(8.dp))
             .background(Color(0xB3090E14))
             .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(8.dp))
-            .pointerInput(Unit) {
-                detectTapGestures(onDoubleTap = { onDoubleTapLock() })
-            }
+            .pointerInput(Unit) { detectTapGestures(onDoubleTap = { onDoubleTapLock() }) }
             .pointerInput(Unit) {
                 var totalX = 0f
-                var handled = false
                 detectHorizontalDragGestures(
-                    onDragStart = {
-                        totalX = 0f
-                        handled = false
-                    },
+                    onDragStart = { totalX = 0f },
                     onHorizontalDrag = { _, dragAmount ->
-                        if (!handled) {
-                            totalX += dragAmount
-                            if (totalX > 70f) {
-                                handled = true
-                                onPrevWorkspace()
-                            } else if (totalX < -70f) {
-                                handled = true
-                                onNextWorkspace()
-                            }
+                        totalX += dragAmount
+                        if (totalX > 70f) {
+                            onPrevWorkspace()
+                            totalX = 0f
+                        } else if (totalX < -70f) {
+                            onNextWorkspace()
+                            totalX = 0f
                         }
                     }
                 )
@@ -377,36 +349,15 @@ private fun NeofetchCard(
             ) {
                 when (telemetry.shellMode) {
                     ShellMode.DEBIAN -> DebianSwirlLogo(modifier = Modifier.size(34.dp))
-                    ShellMode.ANDROID_ROOT -> Text(
-                        text = "#",
-                        color = MatrixGreen,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 26.sp
-                    )
-                    ShellMode.SHIZUKU_ADB -> Text(
-                        text = "adb",
-                        color = AdbAmber,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp
-                    )
-                    ShellMode.ANDROID_USER -> Text(
-                        text = "$",
-                        color = NeonCyan,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 26.sp
-                    )
+                    ShellMode.ANDROID_ROOT -> Text("#", color = MatrixGreen, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 26.sp)
+                    ShellMode.SHIZUKU_ADB -> Text("adb", color = Amber, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    ShellMode.ANDROID_USER -> Text("$", color = NeonCyan, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 26.sp)
                 }
             }
 
             Spacer(modifier = Modifier.width(12.dp))
 
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(1.dp)
-            ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -427,50 +378,42 @@ private fun NeofetchCard(
                 NeofetchRow("gpu     ", telemetry.gpuText, accentColor)
                 NeofetchRow("ram     ", "${telemetry.ramUsedMb} / ${telemetry.ramTotalMb} MiB ($ramPct%)", accentColor)
                 NeofetchRow("storage ", storageStr, accentColor)
-                NeofetchRow(
-                    label = "shell   ",
-                    value = telemetry.shellText,
-                    labelColor = accentColor
-                )
-                NeofetchRow(
-                    label = "access  ",
-                    value = telemetry.accessText,
-                    labelColor = accentColor,
-                    valueColor = accentColor
-                )
+                NeofetchRow("shell   ", telemetry.shellText, accentColor)
+                NeofetchRow("access  ", telemetry.accessText, accentColor, valueColor = accentColor)
             }
         }
 
         if (workspaces.isNotEmpty()) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 6.dp)
-                    .horizontalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp).horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
+                Text(
+                    "WS -1 · VAULT", color = NeonCyan, fontSize = 9.5.sp,
+                    fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.clip(RoundedCornerShape(4.dp))
+                        .background(NeonCyan.copy(alpha = 0.10f))
+                        .border(1.dp, NeonCyan.copy(alpha = 0.45f), RoundedCornerShape(4.dp))
+                        .clickable { onSelectWorkspace(VAULT_INDEX) }
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                )
                 workspaces.forEachIndexed { idx, ws ->
                     val isActive = idx == activeWorkspaceIndex
-                    val wsColor = shellModeColor(ws.mode)
+                    val wsColor = when (ws.mode) {
+                        ShellMode.DEBIAN -> DebianPink
+                        ShellMode.ANDROID_ROOT -> MatrixGreen
+                        ShellMode.SHIZUKU_ADB -> Amber
+                        ShellMode.ANDROID_USER -> NeonCyan
+                    }
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(4.dp))
                             .background(if (isActive) wsColor.copy(alpha = 0.22f) else Color(0x44161B22))
-                            .border(
-                                1.dp,
-                                if (isActive) wsColor else Color.White.copy(alpha = 0.12f),
-                                RoundedCornerShape(4.dp)
-                            )
+                            .border(1.dp, if (isActive) wsColor else Color.White.copy(alpha = 0.12f), RoundedCornerShape(4.dp))
                             .clickable { onSelectWorkspace(idx) }
                             .padding(horizontal = 8.dp, vertical = 2.dp)
                     ) {
-                        Text(
-                            text = ws.label,
-                            color = if (isActive) wsColor else Color.Gray,
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 9.5.sp
-                        )
+                        Text(ws.label, color = if (isActive) wsColor else Color.Gray, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 9.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -481,13 +424,7 @@ private fun NeofetchCard(
 @Composable
 private fun ClockBadge(timeFlow: StateFlow<String>) {
     val timeText by timeFlow.collectAsState()
-    Text(
-        text = timeText,
-        color = Color.White,
-        fontFamily = FontFamily.Monospace,
-        fontWeight = FontWeight.Bold,
-        fontSize = 11.sp
-    )
+    Text(timeText, color = Color.White, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 11.sp)
 }
 
 @Composable
@@ -499,21 +436,8 @@ private fun NeofetchRow(
     valueColor: Color = Color(0xFFDCE4EC)
 ) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = label,
-            color = labelColor,
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Bold,
-            fontSize = 10.5.sp
-        )
-        Text(
-            text = value,
-            color = valueColor,
-            fontFamily = FontFamily.Monospace,
-            fontSize = 10.5.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        Text(label, color = labelColor, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 10.5.sp)
+        Text(value, color = valueColor, fontFamily = FontFamily.Monospace, fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -524,6 +448,8 @@ private fun BottomExtraKeysRow(
     altActive: Boolean,
     fnActive: Boolean,
     onOpenDrawer: () -> Unit,
+    onHome: () -> Unit,
+    onEnd: () -> Unit,
     onEsc: () -> Unit,
     onTab: () -> Unit,
     onToggleCtrl: () -> Unit,
@@ -535,7 +461,6 @@ private fun BottomExtraKeysRow(
     onArrowRight: () -> Unit,
     onCycleMode: () -> Unit,
     onWmClick: () -> Unit,
-    onInstallDebian: () -> Unit,
     onClear: () -> Unit
 ) {
     val modeLabel = when (telemetry.shellMode) {
@@ -544,97 +469,70 @@ private fun BottomExtraKeysRow(
         ShellMode.SHIZUKU_ADB -> "ADB"
         ShellMode.ANDROID_USER -> "SH"
     }
-    val modeColor = shellModeColor(telemetry.shellMode, userColor = Color(0xFF90A4AE))
+    val modeColor = when (telemetry.shellMode) {
+        ShellMode.DEBIAN -> DebianPink
+        ShellMode.ANDROID_ROOT -> MatrixGreen
+        ShellMode.SHIZUKU_ADB -> Amber
+        ShellMode.ANDROID_USER -> Color(0xFF90A4AE)
+    }
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(Color(0xE60A0D12))
+    val spacing = Arrangement.spacedBy(4.dp)
+    val normal = Color(0xFFE0E6ED)
+    Column(
+        modifier = Modifier.fillMaxWidth().background(Color(0xE60A0D12))
             .pointerInput(Unit) {
-                var totalDrag = 0f
+                var drag = 0f
                 detectVerticalDragGestures(
-                    onDragStart = { totalDrag = 0f },
-                    onVerticalDrag = { _, dragAmount ->
-                        totalDrag += dragAmount
-                        if (totalDrag < -40f) {
-                            onOpenDrawer()
-                            totalDrag = 0f
-                        }
-                    }
+                    onDragStart = { drag = 0f },
+                    onVerticalDrag = { _, delta -> drag += delta },
+                    onDragEnd = { if (drag < -32.dp.toPx()) onOpenDrawer() }
                 )
-            }
-            .padding(horizontal = 8.dp, vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically
+            }.padding(horizontal = 6.dp, vertical = 5.dp),
+        verticalArrangement = spacing
     ) {
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(6.dp))
-                .background(Color(0xFF1B2430))
-                .border(1.dp, MatrixGreen.copy(alpha = 0.65f), RoundedCornerShape(6.dp))
-                .clickable(onClick = onOpenDrawer)
-                .padding(horizontal = 10.dp, vertical = 6.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Default.Menu,
-                contentDescription = "App Drawer",
-                tint = MatrixGreen,
-                modifier = Modifier.size(16.dp)
-            )
-        }
-
-        Spacer(modifier = Modifier.width(6.dp))
-
-        Row(
-            modifier = Modifier
-                .weight(1f)
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = spacing) {
+            ExtraKeyChip("Menu", MatrixGreen, onClick = onOpenDrawer)
             ExtraKeyChip("ESC", onClick = onEsc)
             ExtraKeyChip("TAB", onClick = onTab)
-            ExtraKeyChip("CTRL", if (ctrlActive) MatrixGreen else Color(0xFFE0E6ED), ctrlActive, onToggleCtrl)
-            ExtraKeyChip("ALT", if (altActive) MatrixGreen else Color(0xFFE0E6ED), altActive, onToggleAlt)
-            ExtraKeyChip("FN", if (fnActive) MatrixGreen else Color(0xFFE0E6ED), fnActive, onToggleFn)
+            ExtraKeyChip("CTRL", if (ctrlActive) MatrixGreen else normal, ctrlActive, onToggleCtrl)
+            ExtraKeyChip("ALT", if (altActive) MatrixGreen else normal, altActive, onToggleAlt)
+            ExtraKeyChip("FN", if (fnActive) MatrixGreen else normal, fnActive, onToggleFn)
+            ExtraKeyChip(modeLabel, modeColor, onClick = onCycleMode)
+            if (telemetry.isDebianInstalled) ExtraKeyChip("WM", NeonCyan, onClick = onWmClick)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = spacing) {
+            ExtraKeyChip("HOME", NeonCyan, onClick = onHome)
+            ExtraKeyChip("←", onClick = onArrowLeft)
             ExtraKeyChip("↑", onClick = onArrowUp)
             ExtraKeyChip("↓", onClick = onArrowDown)
-            ExtraKeyChip("←", onClick = onArrowLeft)
             ExtraKeyChip("→", onClick = onArrowRight)
-            ExtraKeyChip(modeLabel, modeColor, onClick = onCycleMode)
-            if (telemetry.isDebianInstalled) {
-                ExtraKeyChip("WM", NeonCyan, onClick = onWmClick)
-            } else if (telemetry.isRootAvailable) {
-                ExtraKeyChip("GET DEB", DebianPink, onClick = onInstallDebian)
-            }
-            ExtraKeyChip("CLR", onClick = onClear)
+            ExtraKeyChip("END", NeonCyan, onClick = onEnd)
+            ExtraKeyChip("CLR", Amber, onClick = onClear)
         }
     }
 }
 
 @Composable
-private fun ExtraKeyChip(
+private fun RowScope.ExtraKeyChip(
     label: String,
     highlightColor: Color = Color(0xFFE0E6ED),
     activeBg: Boolean = false,
     onClick: () -> Unit
 ) {
-    val bgColor = if (activeBg) MatrixGreen.copy(alpha = 0.22f) else Color(0xFF161B22)
+    val shape = RoundedCornerShape(6.dp)
     Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(bgColor)
-            .border(1.dp, highlightColor.copy(alpha = if (activeBg) 0.9f else 0.35f), RoundedCornerShape(6.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 11.dp, vertical = 7.dp),
+        modifier = Modifier.weight(1f).height(36.dp).clip(shape)
+            .background(if (activeBg) MatrixGreen.copy(alpha = 0.22f) else Color(0xFF161B22))
+            .border(1.dp, highlightColor.copy(alpha = if (activeBg) 0.9f else 0.30f), shape)
+            .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = label,
-            color = highlightColor,
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Bold,
-            fontSize = 11.sp
-        )
+        if (label == "Menu") {
+            Icon(Icons.Default.Menu, contentDescription = "App Drawer", tint = highlightColor, modifier = Modifier.size(18.dp))
+        } else {
+            Text(label, color = highlightColor, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold,
+                maxLines = 1, fontSize = if (label.length == 1) 17.sp else 10.sp)
+        }
     }
 }
 
@@ -656,10 +554,6 @@ private fun DebianSwirlLogo(modifier: Modifier = Modifier) {
             cubicTo(w * 0.65f, h * 0.33f, w * 0.66f, h * 0.45f, w * 0.56f, h * 0.49f)
         }
 
-        drawPath(
-            path = path,
-            color = swirlColor,
-            style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-        )
+        drawPath(path = path, color = swirlColor, style = Stroke(width = strokeWidth, cap = StrokeCap.Round))
     }
 }

@@ -10,10 +10,10 @@
 
     <application
         android:name=".RootTermApp"
-        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:dataExtractionRules="@xml/backup_rules"
         android:label="Scara Linterm"
         android:supportsRtl="true"
-        android:enableOnBackInvokedCallback="true"
         android:usesCleartextTraffic="true"
         android:theme="@style/Theme.RootTermLauncher">
 

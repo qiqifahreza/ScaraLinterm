@@ -40,8 +40,6 @@ class MainActivity : ComponentActivity() {
                 val fnActive by viewModel.fnActive.collectAsState()
                 val isDrawerOpen by viewModel.isDrawerOpen.collectAsState()
                 val isVaultOpen by viewModel.isVaultOpen.collectAsState()
-                val debianIdentity by viewModel.debianIdentity.collectAsState()
-                val shizukuStatus by viewModel.shizukuStatus.collectAsState()
                 val activeWindows by viewModel.activeLinuxWindows.collectAsState()
                 val windowPreviews by viewModel.windowPreviews.collectAsState()
                 val linuxApps by viewModel.filteredLinuxApps.collectAsState()
@@ -49,16 +47,37 @@ class MainActivity : ComponentActivity() {
                 val drawerSearchQuery by viewModel.drawerSearchQuery.collectAsState()
                 val showDebianSetup by viewModel.showDebianSetup.collectAsState()
                 val isSettingUpDebian by viewModel.isSettingUpDebian.collectAsState()
+                val shizukuStatus by viewModel.shizukuManager.status.collectAsState()
+                val snapSupport by viewModel.snapSupport.collectAsState()
+                val isGuiInstalled by viewModel.isGuiInstalled.collectAsState()
+                val isLamppInstalled by viewModel.isLamppInstalled.collectAsState()
+                val serviceRunningMap by viewModel.serviceRunningMap.collectAsState()
+                val serviceAutostartMap by viewModel.serviceAutostartMap.collectAsState()
+                val operationState by viewModel.operationState.collectAsState()
+                if (operationState.isRunning) {
+                    androidx.compose.runtime.DisposableEffect(Unit) {
+                        val flag = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                        window.addFlags(flag)
+                        onDispose { window.clearFlags(flag) }
+                    }
+                }
+                val processSnapshot by viewModel.processSnapshot.collectAsState()
 
                 BackHandler(enabled = true) {
                     when {
-                        isDrawerOpen -> viewModel.closeDrawer()
                         isVaultOpen -> viewModel.closeVault()
+                        isDrawerOpen -> viewModel.closeDrawer()
                     }
                 }
 
                 Box(modifier = Modifier.fillMaxSize()) {
+                    val kitty by viewModel.embeddedKitty.collectAsState()
+                    val choices by viewModel.terminalChoices.collectAsState()
+                    val terminal by viewModel.homeTerminal.collectAsState()
                     TerminalHomeScreen(
+                        kitty = kitty?.takeIf { workspaces.getOrNull(activeWorkspaceIndex)?.id == 1 },
+                        resizeKitty = viewModel::resizeKitty,
+                        disconnected = viewModel::kittyDisconnected,
                         telemetry = telemetry,
                         timeFlow = viewModel.timeText,
                         workspaces = workspaces,
@@ -77,59 +96,11 @@ class MainActivity : ComponentActivity() {
                         onResetModifiers = viewModel::resetModifiers,
                         onSendRaw = viewModel::sendRawToPty,
                         onCycleMode = viewModel::cycleShellMode,
-                        onInstallDebian = viewModel::installDebianTrixie,
                         onWmClick = viewModel::handleWmButton,
                         onClear = viewModel::clearPtyScreen,
                         onDoubleTapLock = viewModel::lockScreen,
                         onTerminalViewportChanged = viewModel::updateTerminalViewport,
                         onOpenDrawer = viewModel::openDrawer
-                    )
-
-                    AppVaultScreen(
-                        visible = isVaultOpen,
-                        telemetry = telemetry,
-                        timeFlow = viewModel.timeText,
-                        dateFlow = viewModel.dateText,
-                        htopFlow = viewModel.htopSnapshot,
-                        debianIdentity = debianIdentity,
-                        shizukuStatus = shizukuStatus,
-                        workspaces = workspaces,
-                        activeWorkspaceIndex = activeWorkspaceIndex,
-                        linuxApps = linuxApps,
-                        androidApps = androidApps,
-                        onCloseVault = viewModel::closeVault,
-                        onSelectWorkspace = viewModel::switchWorkspace,
-                        onAddWorkspace = viewModel::addWorkspace,
-                        onRenameWorkspace = viewModel::renameWorkspace,
-                        onRemoveWorkspace = viewModel::removeWorkspace,
-                        onOpenDebianSetup = viewModel::openDebianSetupWizard,
-                        onInstallDebian = {
-                            viewModel.closeVault()
-                            viewModel.installDebianTrixie()
-                        },
-                        onRemountDebian = viewModel::remountDebian,
-                        onSetupGui = {
-                            viewModel.closeVault()
-                            viewModel.setupGuiPackages()
-                        },
-                        onAddDebianUser = viewModel::addDebianUser,
-                        onRenameDebianUser = viewModel::renameDebianUser,
-                        onSetDefaultDebianUser = viewModel::setDefaultDebianUser,
-                        onToggleService = viewModel::toggleDebianService,
-                        onRequestShizuku = viewModel::requestShizukuPermission,
-                        onRunInTerminal = viewModel::runCommandInTerminal,
-                        onRefreshHtop = viewModel::refreshHtopNow,
-                        onOpenDrawer = viewModel::openDrawer,
-                        onLockScreen = viewModel::lockScreen,
-                        onOpenSettings = viewModel::openAndroidSettings,
-                        onLaunchLinuxApp = { app ->
-                            viewModel.closeVault()
-                            viewModel.launchLinuxApp(app)
-                        },
-                        onLaunchAndroidApp = { app ->
-                            viewModel.closeVault()
-                            viewModel.launchAppFromDrawer(app)
-                        }
                     )
 
                     AppDrawerSheet(
@@ -145,9 +116,11 @@ class MainActivity : ComponentActivity() {
                         onSearchChange = viewModel::onDrawerSearchChange,
                         onScrollingChange = viewModel::setDrawerScrolling,
                         onSelectWorkspace = viewModel::switchWorkspace,
-                        onAddWorkspace = { viewModel.addWorkspace() },
+                        onCloseWorkspace = viewModel::closeWorkspace,
+                        onAddWorkspace = viewModel::addWorkspace,
                         onOpenWindow = viewModel::openActiveLinuxWindow,
                         onCloseWindow = viewModel::closeLinuxWindow,
+                        onOpenVault = viewModel::openVault,
                         onRefresh = { viewModel.refreshApps(force = true) },
                         onClose = viewModel::closeDrawer,
                         onLinuxAppClick = viewModel::launchLinuxApp,
@@ -158,15 +131,38 @@ class MainActivity : ComponentActivity() {
                         onUninstall = viewModel::uninstallFromDrawer
                     )
 
+                    AppVaultScreen(
+                        choices = choices,
+                        terminal = terminal,
+                        selectTerminal = { viewModel.selectTerminal(it) },
+                        visible = isVaultOpen,
+                        isArm64 = viewModel.isArm64Device(),
+                        telemetry = telemetry,
+                        shizukuStatus = shizukuStatus,
+                        isGuiInstalled = isGuiInstalled,
+                        snapSupport = snapSupport,
+                        isLamppInstalled = isLamppInstalled,
+                        serviceRunningMap = serviceRunningMap,
+                        serviceAutostartMap = serviceAutostartMap,
+                        operationState = operationState,
+                        processLines = processSnapshot,
+                        onClose = viewModel::closeVault,
+                        onNextWorkspace = viewModel::nextWorkspace,
+                        onRefresh = viewModel::refreshVaultStatus,
+                        onRequestShizuku = { viewModel.shizukuManager.requestPermission() },
+                        onInstallDebian = viewModel::installDebianTrixie,
+                        onOpenIdentitySetup = viewModel::openIdentitySetupDialog,
+                        onSetupSystemd = viewModel::setupSystemd,
+                        onSetupGui = viewModel::setupGuiPackages,
+                        onSetupLampp = viewModel::setupLamppStack,
+                        onServiceAction = viewModel::controlService,
+                        onToggleAutostart = viewModel::toggleServiceAutostart,
+                        onClearOperationLog = viewModel::clearOperationLog
+                    )
+
                     DebianSetupDialog(
                         visible = showDebianSetup,
                         isSubmitting = isSettingUpDebian,
-                        initialHostname = debianIdentity.hostname,
-                        initialUsername = if (debianIdentity.defaultUser != "root") {
-                            debianIdentity.defaultUser
-                        } else {
-                            debianIdentity.users.firstOrNull() ?: "scara"
-                        },
                         onDismiss = viewModel::dismissDebianSetup,
                         onSubmit = viewModel::submitDebianSetup
                     )

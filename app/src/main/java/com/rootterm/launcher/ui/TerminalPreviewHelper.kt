@@ -1,5 +1,7 @@
 package com.rootterm.launcher.ui
 
+import androidx.core.graphics.withSave
+import androidx.core.graphics.createBitmap
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -13,9 +15,21 @@ import com.termux.terminal.TerminalSession
 import com.termux.terminal.TextStyle
 import com.termux.view.TerminalView
 import com.termux.view.TerminalViewClient
+import java.util.concurrent.ConcurrentHashMap
 
 class TerminalPreviewHelper(private val context: Context) {
 
+    private class DoubleBuffer(val w: Int, val h: Int) {
+        val bmpA: Bitmap = createBitmap(w, h)
+        val bmpB: Bitmap = createBitmap(w, h)
+        val imgA: ImageBitmap = bmpA.asImageBitmap()
+        val imgB: ImageBitmap = bmpB.asImageBitmap()
+        val canvasA = Canvas(bmpA)
+        val canvasB = Canvas(bmpB)
+        var useA = true
+    }
+
+    private val buffers = ConcurrentHashMap<Int, DoubleBuffer>()
     private var snapshotView: TerminalView? = null
 
     private fun getOrCreateView(): TerminalView {
@@ -44,14 +58,8 @@ class TerminalPreviewHelper(private val context: Context) {
                 override fun readFnKey(): Boolean = false
                 override fun onCodePoint(codePoint: Int, ctrlDown: Boolean, session: TerminalSession?): Boolean = false
                 override fun onEmulatorSet() {
-                    mEmulator?.mColors?.mCurrentColors?.set(
-                        TextStyle.COLOR_INDEX_BACKGROUND,
-                        AndroidColor.TRANSPARENT
-                    )
-                    mEmulator?.mColors?.mCurrentColors?.set(
-                        TextStyle.COLOR_INDEX_FOREGROUND,
-                        AndroidColor.WHITE
-                    )
+                    mEmulator?.mColors?.mCurrentColors?.set(TextStyle.COLOR_INDEX_BACKGROUND, AndroidColor.TRANSPARENT)
+                    mEmulator?.mColors?.mCurrentColors?.set(TextStyle.COLOR_INDEX_FOREGROUND, AndroidColor.WHITE)
                 }
                 override fun logError(tag: String?, message: String?) {}
                 override fun logWarn(tag: String?, message: String?) {}
@@ -66,6 +74,7 @@ class TerminalPreviewHelper(private val context: Context) {
     }
 
     fun captureSessionPreview(
+        workspaceId: Int,
         session: TerminalSession,
         termWidthPx: Int,
         termHeightPx: Int
@@ -81,26 +90,34 @@ class TerminalPreviewHelper(private val context: Context) {
             if (tv.currentSession !== session) {
                 tv.attachSession(session)
             }
-            tv.mEmulator?.mColors?.mCurrentColors?.set(
-                TextStyle.COLOR_INDEX_BACKGROUND,
-                AndroidColor.TRANSPARENT
-            )
-            tv.mEmulator?.mColors?.mCurrentColors?.set(
-                TextStyle.COLOR_INDEX_FOREGROUND,
-                AndroidColor.WHITE
-            )
+            tv.mEmulator?.mColors?.mCurrentColors?.set(TextStyle.COLOR_INDEX_BACKGROUND, AndroidColor.TRANSPARENT)
+            tv.mEmulator?.mColors?.mCurrentColors?.set(TextStyle.COLOR_INDEX_FOREGROUND, AndroidColor.WHITE)
 
             val previewW = 220
             val previewH = ((220f * termHeightPx) / termWidthPx).toInt().coerceIn(140, 480)
-            val bmp = Bitmap.createBitmap(previewW, previewH, Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(bmp)
-            canvas.drawColor(0xFF090D12.toInt())
-            val scale = previewW.toFloat() / termWidthPx.toFloat()
-            canvas.scale(scale, scale)
-            tv.draw(canvas)
-            bmp.asImageBitmap()
+            var db = buffers[workspaceId]
+            if (db == null || db.w != previewW || db.h != previewH) {
+                db = DoubleBuffer(previewW, previewH)
+                buffers[workspaceId] = db
+            }
+
+            val canvas = if (db.useA) db.canvasA else db.canvasB
+            val img = if (db.useA) db.imgA else db.imgB
+            db.useA = !db.useA
+
+            canvas.withSave {
+                canvas.drawColor(0xFF090D12.toInt())
+                val scale = previewW.toFloat() / termWidthPx.toFloat()
+                canvas.scale(scale, scale)
+                tv.draw(canvas)
+            }
+            img
         } catch (_: Exception) {
             null
         }
+    }
+
+    fun releaseWorkspace(workspaceId: Int) {
+        buffers.remove(workspaceId)
     }
 }

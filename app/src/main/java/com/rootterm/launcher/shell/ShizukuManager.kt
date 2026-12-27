@@ -39,7 +39,7 @@ class ShizukuManager(private val context: Context) {
             .daemon(false)
             .processNameSuffix("shizuku_shell")
             .debuggable(false)
-            .version(2)
+            .version(3)
     }
 
     private val serviceConnection = object : ServiceConnection {
@@ -56,9 +56,7 @@ class ShizukuManager(private val context: Context) {
         }
     }
 
-    private val binderReceivedListener = Shizuku.OnBinderReceivedListener {
-        refreshState()
-    }
+    private val binderReceivedListener = Shizuku.OnBinderReceivedListener { refreshState() }
 
     private val binderDeadListener = Shizuku.OnBinderDeadListener {
         shellService = null
@@ -117,15 +115,6 @@ class ShizukuManager(private val context: Context) {
         }
     }
 
-    fun isShizukuAppInstalled(): Boolean {
-        return try {
-            context.packageManager.getPackageInfo("moe.shizuku.privileged.api", 0)
-            true
-        } catch (_: Exception) {
-            false
-        }
-    }
-
     fun requestPermission() {
         try {
             if (Shizuku.pingBinder() && Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
@@ -152,7 +141,7 @@ class ShizukuManager(private val context: Context) {
         val svc = shellService ?: return@withContext false to "Shizuku service is not connected"
         try {
             val out = svc.exec(command)
-            true to out.trim()
+            out.startsWith("OK:") to out.removePrefix("OK:").removePrefix("ERR:").trim()
         } catch (e: Exception) {
             false to (e.message ?: "Shizuku execution failed")
         }

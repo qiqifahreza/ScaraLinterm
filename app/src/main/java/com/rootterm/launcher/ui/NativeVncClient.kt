@@ -1,6 +1,8 @@
 package com.rootterm.launcher.ui
 
+import androidx.core.graphics.createBitmap
 import android.graphics.Bitmap
+import com.rootterm.launcher.data.LinuxWindowRegistry
 import android.graphics.Canvas
 import android.os.Process
 import android.os.SystemClock
@@ -20,10 +22,8 @@ class NativeVncClient(
     private val onDisconnected: (String) -> Unit
 ) {
     private val running = AtomicBoolean(false)
-    @Volatile
-    private var socket: Socket? = null
-    @Volatile
-    private var writerThread: Thread? = null
+    @Volatile private var writer: Thread? = null
+    @Volatile private var socket: Socket? = null
     private val writeQueue = LinkedBlockingQueue<ByteArray>()
     private var framebuffer: Bitmap? = null
     private var fbCanvas: Canvas? = null
@@ -49,6 +49,7 @@ class NativeVncClient(
                     receiveBufferSize = 1024 * 1024
                 }
                 socket = sock
+                if (!running.get()) { sock.close(); return@Thread }
                 val input = DataInputStream(BufferedInputStream(sock.getInputStream(), 512 * 1024))
                 val output = DataOutputStream(BufferedOutputStream(sock.getOutputStream(), 16 * 1024))
 
@@ -105,7 +106,7 @@ class NativeVncClient(
                 encOut.writeInt(-223)  // DesktopSize
                 encOut.flush()
 
-                val writer = Thread {
+                writer = Thread {
                     try {
                         while (running.get()) {
                             val pkt = writeQueue.take()
@@ -120,7 +121,6 @@ class NativeVncClient(
                     } catch (_: Exception) {
                     }
                 }.apply { isDaemon = true; start() }
-                writerThread = writer
 
                 requestUpdate(output, incremental = false, w = fbWidth, h = fbHeight)
 
@@ -163,15 +163,16 @@ class NativeVncClient(
                                     }
                                 }
                             }
-                            // Pipeline request frame berikutnya sebelum menggambar ke GPU
                             requestUpdate(output, incremental = !resized, w = fbWidth, h = fbHeight)
                             if (!resized) {
                                 framebuffer?.let { fb ->
                                     onFrameReady(fb, fbWidth, fbHeight)
-                                    val now = SystemClock.uptimeMillis()
-                                    if (onPreviewReady != null && now - lastPreviewTimestamp > 700L) {
-                                        lastPreviewTimestamp = now
-                                        onPreviewReady.invoke(fb)
+                                    if (onPreviewReady != null && LinuxWindowRegistry.isOverviewOpen) {
+                                        val now = SystemClock.uptimeMillis()
+                                        if (now - lastPreviewTimestamp > 32L) {
+                                            lastPreviewTimestamp = now
+                                            onPreviewReady.invoke(fb)
+                                        }
                                     }
                                 }
                             }
@@ -190,7 +191,7 @@ class NativeVncClient(
                         }
                     }
                 }
-                writer.interrupt()
+
             } catch (e: Exception) {
                 if (running.get()) {
                     onDisconnected(e.message ?: "VNC connection closed")
@@ -210,7 +211,7 @@ class NativeVncClient(
         if (w == fbWidth && h == fbHeight && framebuffer != null) return
         fbWidth = w
         fbHeight = h
-        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(w, h)
         framebuffer = bmp
         fbCanvas = Canvas(bmp)
     }
@@ -279,24 +280,17 @@ class NativeVncClient(
     }
 
     fun sendText(text: String) {
-        for (ch in text) {
-            val code = ch.code
-            val keysym = when (code) {
-                '\n'.code -> 0xFF0D
-                '\t'.code -> 0xFF09
-                in 0x20..0x7E -> code
-                else -> 0x01000000 or code
-            }
+        for (keysym in com.rootterm.launcher.shell.keySymbols(text)) {
             sendKeyEvent(true, keysym)
             sendKeyEvent(false, keysym)
         }
     }
 
     fun stop() {
+        writer?.interrupt()
+        writer = null
+        writeQueue.clear()
         if (running.getAndSet(false)) {
-            writerThread?.interrupt()
-            writerThread = null
-            writeQueue.clear()
             try {
                 socket?.close()
             } catch (_: Exception) {

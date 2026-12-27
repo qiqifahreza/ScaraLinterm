@@ -8,14 +8,10 @@ class ShizukuShellService : IShizukuShellService.Stub() {
 
     override fun exec(command: String): String {
         return try {
-            val p = ProcessBuilder("/system/bin/sh", "-c", command)
-                .redirectErrorStream(true)
-                .start()
-            val out = p.inputStream.bufferedReader().readText()
-            p.waitFor()
-            out
+            val (ok, text) = runBounded(ProcessBuilder("/system/bin/sh", "-c", command))
+            (if (ok) "OK:" else "ERR:") + text
         } catch (e: Exception) {
-            "Shizuku exec error: ${e.message}\n"
+            "ERR:Shizuku exec error: ${e.message}\n"
         }
     }
 

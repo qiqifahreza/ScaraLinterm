@@ -6,118 +6,67 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 class ServiceAutostartDatabase(context: Context) :
-    SQLiteOpenHelper(context.applicationContext, DATABASE_NAME, null, DATABASE_VERSION) {
+    SQLiteOpenHelper(context, DB_NAME, null, DB_VERSION) {
 
     companion object {
-        private const val DATABASE_NAME = "service_autostart.db"
-        private const val DATABASE_VERSION = 1
-        private const val TABLE_SERVICES = "service_autostart"
-        private const val TABLE_MIGRATIONS = "migration_flags"
-        private const val LEGACY_MIGRATION = "rootfs_autostart_v1"
-        val SUPPORTED_SERVICES = setOf("apache2", "mariadb", "ssh", "cron")
+        private const val DB_NAME = "scara_services.db"
+        private const val DB_VERSION = 1
+        private const val TABLE = "service_autostart"
+        private const val COL_NAME = "service_name"
+        private const val COL_ENABLED = "enabled"
+
+        val ALLOWED_SERVICES = listOf("apache2", "mariadb", "ssh", "cron")
     }
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
-            """
-            CREATE TABLE $TABLE_SERVICES (
-                service TEXT PRIMARY KEY NOT NULL,
-                enabled INTEGER NOT NULL CHECK (enabled IN (0, 1))
-            )
-            """.trimIndent()
-        )
-        db.execSQL("CREATE TABLE $TABLE_MIGRATIONS (name TEXT PRIMARY KEY NOT NULL)")
-    }
-
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
-
-    fun getEnabledServices(): Set<String> {
-        val enabled = linkedSetOf<String>()
-        readableDatabase.query(
-            TABLE_SERVICES,
-            arrayOf("service"),
-            "enabled = 1",
-            null,
-            null,
-            null,
-            "service"
-        ).use { cursor ->
-            while (cursor.moveToNext()) {
-                val service = cursor.getString(0)
-                if (service in SUPPORTED_SERVICES) enabled += service
-            }
-        }
-        return enabled
-    }
-
-    fun isEnabled(service: String): Boolean {
-        if (service !in SUPPORTED_SERVICES) return false
-        readableDatabase.query(
-            TABLE_SERVICES,
-            arrayOf("enabled"),
-            "service = ?",
-            arrayOf(service),
-            null,
-            null,
-            null
-        ).use { cursor ->
-            return cursor.moveToFirst() && cursor.getInt(0) == 1
-        }
-    }
-
-    fun setEnabled(service: String, enabled: Boolean) {
-        require(service in SUPPORTED_SERVICES)
-        val values = ContentValues().apply {
-            put("service", service)
-            put("enabled", if (enabled) 1 else 0)
-        }
-        writableDatabase.insertWithOnConflict(
-            TABLE_SERVICES,
-            null,
-            values,
-            SQLiteDatabase.CONFLICT_REPLACE
+            "CREATE TABLE IF NOT EXISTS $TABLE ($COL_NAME TEXT PRIMARY KEY, $COL_ENABLED INTEGER NOT NULL DEFAULT 0)"
         )
     }
 
-    fun importLegacyServicesOnce(legacyServices: Set<String>) {
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        onCreate(db)
+    }
+
+    fun isAllowed(serviceName: String): Boolean = serviceName in ALLOWED_SERVICES
+
+    fun setServiceEnabled(serviceName: String, enabled: Boolean): Boolean {
+        if (!isAllowed(serviceName)) return false
         val db = writableDatabase
-        db.beginTransaction()
-        try {
-            db.query(
-                TABLE_MIGRATIONS,
-                arrayOf("name"),
-                "name = ?",
-                arrayOf(LEGACY_MIGRATION),
-                null,
-                null,
-                null
-            ).use { cursor ->
-                if (cursor.moveToFirst()) {
-                    db.setTransactionSuccessful()
-                    return
-                }
-            }
-
-            legacyServices.filter { it in SUPPORTED_SERVICES }.forEach { service ->
-                val values = ContentValues().apply {
-                    put("service", service)
-                    put("enabled", 1)
-                }
-                db.insertWithOnConflict(
-                    TABLE_SERVICES,
-                    null,
-                    values,
-                    SQLiteDatabase.CONFLICT_IGNORE
-                )
-            }
-            db.insertOrThrow(
-                TABLE_MIGRATIONS,
-                null,
-                ContentValues().apply { put("name", LEGACY_MIGRATION) }
-            )
-            db.setTransactionSuccessful()
-        } finally {
-            db.endTransaction()
+        val values = ContentValues().apply {
+            put(COL_NAME, serviceName)
+            put(COL_ENABLED, if (enabled) 1 else 0)
         }
+        return db.insertWithOnConflict(TABLE, null, values, SQLiteDatabase.CONFLICT_REPLACE) != -1L
+    }
+
+    fun isServiceEnabled(serviceName: String): Boolean {
+        if (!isAllowed(serviceName)) return false
+        val db = readableDatabase
+        db.query(TABLE, arrayOf(COL_ENABLED), "$COL_NAME = ?", arrayOf(serviceName), null, null, null)
+            .use { cursor ->
+                if (cursor.moveToFirst()) {
+                    return cursor.getInt(0) == 1
+                }
+            }
+        return false
+    }
+
+    fun getEnabledServices(): List<String> {
+        val db = readableDatabase
+        val list = mutableListOf<String>()
+        db.query(TABLE, arrayOf(COL_NAME), "$COL_ENABLED = 1", null, null, null, null)
+            .use { cursor ->
+                while (cursor.moveToNext()) {
+                    val name = cursor.getString(0)
+                    if (isAllowed(name)) list.add(name)
+                }
+            }
+        return list
+    }
+
+    fun getAllStates(): Map<String, Boolean> {
+        val enabled = getEnabledServices().toSet()
+        return ALLOWED_SERVICES.associateWith { it in enabled }
     }
 }

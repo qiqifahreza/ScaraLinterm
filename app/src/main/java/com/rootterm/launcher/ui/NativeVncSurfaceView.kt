@@ -23,16 +23,12 @@ import kotlin.math.abs
 class NativeVncSurfaceView(
     context: Context,
     private val displayNum: Int,
-    host: String,
-    port: Int,
+    private val host: String,
+    private val port: Int,
     private val onSizeUpdated: (Int, Int) -> Unit,
     private val onDisconnected: (String) -> Unit
 ) : SurfaceView(context), SurfaceHolder.Callback {
 
-    private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
-    private val drawLock = Any()
-    @Volatile
-    private var surfaceReady = false
     var imeBottomPx: Int = 0
         set(value) {
             if (field != value) {
@@ -41,19 +37,18 @@ class NativeVncSurfaceView(
             }
         }
 
+    private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+    private var surfaceReady = false
     private var fbWidth = 840
     private var fbHeight = 1680
     private var drawnHeight = 1
-    private var panOffsetY = 0
     private var lastBitmap: Bitmap? = null
     private val dstRect = Rect()
 
-    // Posisi kursor virtual dalam koordinat framebuffer
     private var cursorX = 420f
     private var cursorY = 840f
     private var cursorInitialized = false
 
-    // State gestur 1 jari & 2 jari
     private var lastX = 0f
     private var lastY = 0f
     private var downTime = 0L
@@ -68,7 +63,8 @@ class NativeVncSurfaceView(
     private var scrollAccumY = 0f
     private var scrollAccumX = 0f
 
-    private val client = NativeVncClient(
+    private var client = createClient()
+    private fun createClient() = NativeVncClient(
         host = host,
         port = port,
         onFrameReady = { bmp, w, h -> drawFramebuffer(bmp, w, h) },
@@ -95,11 +91,9 @@ class NativeVncSurfaceView(
     }
 
     override fun surfaceDestroyed(holder: SurfaceHolder) {
-        synchronized(drawLock) {
-            surfaceReady = false
-            lastBitmap = null
-        }
+        surfaceReady = false
         client.stop()
+        client = createClient()
     }
 
     fun showSoftKeyboard() {
@@ -109,7 +103,7 @@ class NativeVncSurfaceView(
             requestFocusFromTouch()
             val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
             imm.restartInput(this)
-            val shown = imm.showSoftInput(this, InputMethodManager.SHOW_IMPLICIT)
+            val shown = imm.showSoftInput(this, 0)
             if (!shown) {
                 windowInsetsController?.show(WindowInsets.Type.ime())
             }
@@ -129,62 +123,86 @@ class NativeVncSurfaceView(
         }
     }
 
-    fun sendKeySym(keysym: Int) {
+    var openImeOnTap = false
+    private var ctrl = false
+    private var alt = false
+    private var fn = false
+    private var reset: () -> Unit = {}
+
+    fun modifiers(control: Boolean, alternate: Boolean, function: Boolean, after: () -> Unit) {
+        ctrl = control
+        alt = alternate
+        fn = function
+        reset = after
+    }
+
+    fun clearScreen() {
+        ctrl = true
+        sendKeySym(108)
+    }
+
+    fun sendKeySym(code: Int) {
+        val keysym = if (fn && code in 49..57) 0xffbe + code - 49 else code
+        if (ctrl) client.sendKeyEvent(true, 0xffe3)
+        if (alt) client.sendKeyEvent(true, 0xffe9)
         client.sendKeyEvent(true, keysym)
         client.sendKeyEvent(false, keysym)
+        if (alt) client.sendKeyEvent(false, 0xffe9)
+        if (ctrl) client.sendKeyEvent(false, 0xffe3)
+        if (ctrl || alt || fn) {
+            ctrl = false
+            alt = false
+            fn = false
+            reset()
+        }
     }
 
     private fun drawFramebuffer(bmp: Bitmap, w: Int, h: Int) {
-        synchronized(drawLock) {
-            lastBitmap = bmp
-            if (!surfaceReady || width <= 0 || height <= 0) return
-            fbWidth = w
-            fbHeight = h
-            if (!cursorInitialized) {
-                cursorX = w / 2f
-                cursorY = h / 2f
-                cursorInitialized = true
+        lastBitmap = bmp
+        if (!surfaceReady || width <= 0 || height <= 0) return
+        fbWidth = w
+        fbHeight = h
+        if (!cursorInitialized) {
+            cursorX = w / 2f
+            cursorY = h / 2f
+            cursorInitialized = true
+        }
+        val canvas = try {
+            holder.lockHardwareCanvas()
+        } catch (_: Exception) {
+            return
+        } ?: return
+
+        try {
+            canvas.drawColor(android.graphics.Color.BLACK)
+            val scale = minOf(
+                width.toFloat() / w.coerceAtLeast(1),
+                height.toFloat() / h.coerceAtLeast(1)
+            )
+            var drawW = (w * scale).toInt().coerceAtLeast(1)
+            var drawH = (h * scale).toInt().coerceAtLeast(1)
+            if (abs(width - drawW) <= 24 && abs(height - drawH) <= 24) {
+                drawW = width
+                drawH = height
             }
-            val canvas = try {
-                holder.lockHardwareCanvas()
-            } catch (_: Exception) {
-                return
-            } ?: return
+            val offsetX = (width - drawW) / 2
+            drawnHeight = drawH
 
+            val ime = imeBottomPx
+            var offsetY = 0
+            if (ime > 0) {
+                val cursorScreenY = (cursorY / fbHeight.coerceAtLeast(1)) * drawH
+                val visibleBottom = (height - ime - 60).coerceAtLeast(200)
+                if (cursorScreenY > visibleBottom) {
+                    offsetY = -(cursorScreenY - visibleBottom).toInt().coerceIn(0, ime)
+                }
+            }
+            dstRect.set(offsetX, offsetY, offsetX + drawW, offsetY + drawH)
+            canvas.drawBitmap(bmp, null, dstRect, paint)
+        } finally {
             try {
-                canvas.drawColor(android.graphics.Color.BLACK)
-                val scale = minOf(
-                    width.toFloat() / w.coerceAtLeast(1),
-                    height.toFloat() / h.coerceAtLeast(1)
-                )
-                var drawW = (w * scale).toInt().coerceAtLeast(1)
-                var drawH = (h * scale).toInt().coerceAtLeast(1)
-                if (kotlin.math.abs(width - drawW) <= 24 && kotlin.math.abs(height - drawH) <= 24) {
-                    drawW = width
-                    drawH = height
-                }
-                val offsetX = (width - drawW) / 2
-                drawnHeight = drawH
-
-                // Smart pan saat keyboard muncul agar kursor di bagian bawah tetap terlihat
-                val ime = imeBottomPx
-                var offsetY = 0
-                if (ime > 0) {
-                    val cursorScreenY = (cursorY / fbHeight.coerceAtLeast(1)) * drawH
-                    val visibleBottom = (height - ime - 60).coerceAtLeast(200)
-                    if (cursorScreenY > visibleBottom) {
-                        offsetY = -(cursorScreenY - visibleBottom).toInt().coerceIn(0, ime)
-                    }
-                }
-                panOffsetY = offsetY
-
-                dstRect.set(offsetX, offsetY, offsetX + drawW, offsetY + drawH)
-                canvas.drawBitmap(bmp, null, dstRect, paint)
-            } finally {
-                try {
-                    holder.unlockCanvasAndPost(canvas)
-                } catch (_: Exception) {
-                }
+                holder.unlockCanvasAndPost(canvas)
+            } catch (_: Exception) {
             }
         }
     }
@@ -202,13 +220,11 @@ class NativeVncSurfaceView(
                 totalMoveDist = 0f
                 twoFingerDown = false
                 twoFingerMoved = false
-                // Double-tap lalu tahan & geser -> Left-button drag
                 isDraggingLeft = (now - lastTapUpTime) < 280L
                 if (isDraggingLeft) {
                     client.sendPointerEvent(1, cursorX.toInt(), cursorY.toInt())
                 }
             }
-
             MotionEvent.ACTION_POINTER_DOWN -> {
                 if (event.pointerCount == 2) {
                     twoFingerDown = true
@@ -223,16 +239,13 @@ class NativeVncSurfaceView(
                     }
                 }
             }
-
             MotionEvent.ACTION_MOVE -> {
                 if (event.pointerCount >= 2 && twoFingerDown) {
                     val midX = (event.getX(0) + event.getX(1)) / 2f
                     val midY = (event.getY(0) + event.getY(1)) / 2f
                     val dx = midX - twoFingerLastX
                     val dy = midY - twoFingerLastY
-                    if (abs(dx) > 4f || abs(dy) > 4f) {
-                        twoFingerMoved = true
-                    }
+                    if (abs(dx) > 4f || abs(dy) > 4f) twoFingerMoved = true
                     sendScrollSteps(dx, dy, cursorX.toInt(), cursorY.toInt())
                     twoFingerLastX = midX
                     twoFingerLastY = midY
@@ -243,7 +256,6 @@ class NativeVncSurfaceView(
 
                     val scaleX = fbWidth.toFloat() / width.coerceAtLeast(1)
                     val scaleY = fbHeight.toFloat() / drawnHeight.coerceAtLeast(1)
-                    // Sensitivitas trackpad nyaman 1.25x
                     cursorX = (cursorX + dx * scaleX * 1.25f).coerceIn(0f, (fbWidth - 1).toFloat())
                     cursorY = (cursorY + dy * scaleY * 1.25f).coerceIn(0f, (fbHeight - 1).toFloat())
 
@@ -253,9 +265,7 @@ class NativeVncSurfaceView(
                     lastY = event.y
                 }
             }
-
             MotionEvent.ACTION_POINTER_UP -> {
-                // Tap 2 jari tanpa menggeser -> Right Click (mask = 4)
                 if (twoFingerDown && event.pointerCount == 2 && !twoFingerMoved) {
                     val cx = cursorX.toInt()
                     val cy = cursorY.toInt()
@@ -263,22 +273,20 @@ class NativeVncSurfaceView(
                     client.sendPointerEvent(0, cx, cy)
                 }
             }
-
             MotionEvent.ACTION_UP -> {
+                if (openImeOnTap) showSoftKeyboard()
                 val cx = cursorX.toInt()
                 val cy = cursorY.toInt()
                 if (isDraggingLeft) {
                     isDraggingLeft = false
                     client.sendPointerEvent(0, cx, cy)
                 } else if (!twoFingerDown && totalMoveDist < 16f && (now - downTime) < 350L) {
-                    // Tap 1 jari -> Left Click (mask = 1) pada posisi kursor
                     client.sendPointerEvent(1, cx, cy)
                     client.sendPointerEvent(0, cx, cy)
                     lastTapUpTime = now
                 }
                 twoFingerDown = false
             }
-
             MotionEvent.ACTION_CANCEL -> {
                 if (isDraggingLeft) {
                     isDraggingLeft = false
@@ -294,23 +302,23 @@ class NativeVncSurfaceView(
         val step = 24f
         scrollAccumY += dy
         while (scrollAccumY >= step) {
-            client.sendPointerEvent(8, x, y)  // Wheel Up
+            client.sendPointerEvent(8, x, y)
             client.sendPointerEvent(0, x, y)
             scrollAccumY -= step
         }
         while (scrollAccumY <= -step) {
-            client.sendPointerEvent(16, x, y) // Wheel Down
+            client.sendPointerEvent(16, x, y)
             client.sendPointerEvent(0, x, y)
             scrollAccumY += step
         }
         scrollAccumX += dx
         while (scrollAccumX >= step) {
-            client.sendPointerEvent(32, x, y) // Wheel Left
+            client.sendPointerEvent(32, x, y)
             client.sendPointerEvent(0, x, y)
             scrollAccumX -= step
         }
         while (scrollAccumX <= -step) {
-            client.sendPointerEvent(64, x, y) // Wheel Right
+            client.sendPointerEvent(64, x, y)
             client.sendPointerEvent(0, x, y)
             scrollAccumX += step
         }
@@ -324,7 +332,8 @@ class NativeVncSurfaceView(
         return object : BaseInputConnection(this, false) {
             override fun commitText(text: CharSequence?, newCursorPosition: Int): Boolean {
                 if (!text.isNullOrEmpty()) {
-                    client.sendText(text.toString())
+                    if ((ctrl || alt || fn) && text.length == 1) sendKeySym(text[0].code)
+                    else client.sendText(text.toString())
                 }
                 return true
             }
@@ -334,17 +343,14 @@ class NativeVncSurfaceView(
                 return true
             }
 
-            override fun sendKeyEvent(event: KeyEvent): Boolean {
-                return dispatchKeyEvent(event)
-            }
+            override fun sendKeyEvent(event: KeyEvent): Boolean = dispatchKeyEvent(event)
         }
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         val keysym = mapAndroidKeyToX11(keyCode, event)
         if (keysym != 0) {
-            client.sendKeyEvent(true, keysym)
-            client.sendKeyEvent(false, keysym)
+            sendKeySym(keysym)
             return true
         }
         return super.onKeyDown(keyCode, event)
@@ -356,23 +362,11 @@ class NativeVncSurfaceView(
             KeyEvent.KEYCODE_TAB -> 0xFF09
             KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> 0xFF0D
             KeyEvent.KEYCODE_ESCAPE -> 0xFF1B
-            KeyEvent.KEYCODE_MOVE_HOME -> 0xFF50
             KeyEvent.KEYCODE_DPAD_LEFT -> 0xFF51
             KeyEvent.KEYCODE_DPAD_UP -> 0xFF52
             KeyEvent.KEYCODE_DPAD_RIGHT -> 0xFF53
             KeyEvent.KEYCODE_DPAD_DOWN -> 0xFF54
-            KeyEvent.KEYCODE_PAGE_UP -> 0xFF55
-            KeyEvent.KEYCODE_PAGE_DOWN -> 0xFF56
-            KeyEvent.KEYCODE_MOVE_END -> 0xFF57
-            KeyEvent.KEYCODE_INSERT -> 0xFF63
             KeyEvent.KEYCODE_FORWARD_DEL -> 0xFFFF
-            in KeyEvent.KEYCODE_F1..KeyEvent.KEYCODE_F12 -> 0xFFBE + (keyCode - KeyEvent.KEYCODE_F1)
-            KeyEvent.KEYCODE_SHIFT_LEFT -> 0xFFE1
-            KeyEvent.KEYCODE_SHIFT_RIGHT -> 0xFFE2
-            KeyEvent.KEYCODE_CTRL_LEFT -> 0xFFE3
-            KeyEvent.KEYCODE_CTRL_RIGHT -> 0xFFE4
-            KeyEvent.KEYCODE_ALT_LEFT -> 0xFFE9
-            KeyEvent.KEYCODE_ALT_RIGHT -> 0xFFEA
             else -> {
                 val uni = event.unicodeChar
                 if (uni in 0x20..0x7E) uni else if (uni > 0) (0x01000000 or uni) else 0
