@@ -13,7 +13,7 @@
 Scara Linterm turns your Android home screen into a terminal workspace. Start in Kitty, switch to an Android shell, then open a Linux GUI app in its own window. Your original terminal stays where you left it.
 
 > [!IMPORTANT]
-> **1.3.0 is a private beta.** The bundled Debian environment needs a rooted ARM64 phone with Android 12 or later. The test APK is debug-signed. Use a device you can recover and keep your existing launcher installed.
+> **1.3.0 is a beta for testing.** The bundled Debian environment needs a rooted ARM64 phone with Android 12 or later. The test APK is debug-signed. Use a device you can recover and keep your existing launcher installed.
 
 ## One phone, three workspaces
 
@@ -76,6 +76,8 @@ Debian runs in a chroot and shares the Android kernel. Its systemd runs as PID 1
 [Report a beta issue](https://github.com/qiqifahreza/ScaraLinterm/issues/new) with your phone model, Android version, kernel, root manager and the steps to reproduce. Remove tokens, account details and device identifiers from logs.
 
 ## Mulai dalam Bahasa Indonesia
+
+> **Versi uji dengan akses root.** Gunakan perangkat yang bisa dipulihkan, hindari akun sensitif, dan pertahankan launcher lama selama pengujian.
 
 Unduh **APK debug** di [rilis beta](https://github.com/qiqifahreza/ScaraLinterm/releases/tag/v1.3.0-beta.1). Pasang, buka, lalu izinkan root. Sisakan ruang internal 1,5 GiB dan biarkan Vault terbuka sampai instalasi selesai. Debian dan Kitty sudah ada di APK. Arsip `.tgz` terpisah hanya untuk pengembang.
 
