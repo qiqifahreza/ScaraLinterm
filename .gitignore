@@ -70,3 +70,7 @@ Thumbs.db
 *.db-wal
 
 /dist/
+
+# Local signing secrets
+*.pass
+*.jks

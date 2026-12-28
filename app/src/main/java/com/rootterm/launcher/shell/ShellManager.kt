@@ -16,7 +16,11 @@ enum class ShellMode {
 class ShellManager {
 
     companion object {
+        // Some root managers expose su via PATH without a stat-visible file.
+        @Volatile private var confirmedSu: String? = null
+
         fun findSuPath(): String? {
+            confirmedSu?.let { return it }
             val candidates = listOf(
                 "/system/bin/su",
                 "/system/xbin/su",
@@ -89,26 +93,8 @@ class ShellManager {
         }
     }
 
-    suspend fun detectDebianKernelInfo(): String = withContext(Dispatchers.IO) {
-        val rootfs = DebianChrootManager.ROOTFS_DIR
-        val d = '$'
-        val script = """
-            VMLINUZ=${d}(ls -1 $rootfs/boot/vmlinuz* $rootfs/boot/Image* 2>/dev/null | head -n 1)
-            if [ -n "${d}VMLINUZ" ]; then
-                basename "${d}VMLINUZ"
-            else
-                MODVER=${d}(ls -1 $rootfs/lib/modules 2>/dev/null | head -n 1)
-                if [ -n "${d}MODVER" ]; then
-                    echo "linux-${d}MODVER"
-                else
-                    echo ""
-                fi
-            fi
-        """.trimIndent()
-        val (_, out) = runRootQuick(script)
-        val found = out.lines().lastOrNull()?.trim().orEmpty()
-        found.ifEmpty { "not installed" }
-    }
+    // A chroot shares Android's running kernel even if /boot contains other images.
+    fun detectDebianKernelInfo(): String = android.system.Os.uname().release
 
     suspend fun detectForegroundCommandForPid(shellPid: Int): String? = withContext(Dispatchers.IO) {
         if (shellPid <= 0) return@withContext null
@@ -157,6 +143,7 @@ class ShellManager {
             try {
                 val (ok, out) = runBounded(ProcessBuilder(bin, "-c", "id"))
                 if (ok && out.contains("uid=0")) {
+                    confirmedSu = bin
                     return@withContext true
                 }
             } catch (_: Exception) {

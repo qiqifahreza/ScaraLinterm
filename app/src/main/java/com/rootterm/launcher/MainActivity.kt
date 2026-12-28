@@ -70,7 +70,10 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                Box(modifier = Modifier.fillMaxSize()) {
+                val installing by viewModel.showInstaller.collectAsState()
+                if (installing) {
+                    com.rootterm.launcher.ui.LinuxInstaller(operationState, viewModel::startInstall, viewModel::leaveInstaller)
+                } else Box(modifier = Modifier.fillMaxSize()) {
                     val kitty by viewModel.embeddedKitty.collectAsState()
                     val choices by viewModel.terminalChoices.collectAsState()
                     val terminal by viewModel.homeTerminal.collectAsState()

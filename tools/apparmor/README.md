@@ -21,3 +21,5 @@ Gunakan VM Ubuntu ARM64 yang mendapat pembaruan keamanan, dengan disk terpisah, 
 Sebelum menyediakan aplikasi, verifikasi kembali snap debug confinement, snap debug sandbox-features, aa-status, pemasangan Snap strict, label proses dan pembatasan akses, lalu uji restart VM. Pilih paket strict tanpa opsi classic atau devmode. Implementasi persisten belum dibuat.
 
 Rujukan [AppArmor Linux](https://docs.kernel.org/admin-guide/LSM/apparmor.html), [confinement Snap](https://snapcraft.io/docs/explanation/security/snap-confinement/), [penilaian fitur snapd](https://github.com/canonical/snapd/blob/2.78/sandbox/apparmor/apparmor.go), [QEMU TCG](https://www.qemu.org/docs/master/system/introduction.html).
+
+**Beta 1 · build 4** — Eksperimen VM terpisah dari installer. AppArmor tidak disertakan dalam chroot. [Catatan pengujian](../../BUGS_AND_ISSUES.md)

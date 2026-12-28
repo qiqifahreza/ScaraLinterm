@@ -4,11 +4,13 @@ import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
 internal fun runBounded(builder: ProcessBuilder, timeoutMs: Long = 30_000,
-                        limit: Int = 65536): Pair<Boolean, String> {
+                        limit: Int = 65536, inputLine: String? = null): Pair<Boolean, String> {
     val process = builder.redirectErrorStream(true).start()
     val output = StringBuffer()
     try {
-        process.outputStream.close()
+        process.outputStream.use { pipe ->
+            if (inputLine != null) pipe.write((inputLine + "\n").toByteArray())
+        }
         val reader = thread(isDaemon = true, name = "RootTerm-output") {
             runCatching {
                 process.inputStream.bufferedReader().use { input ->

@@ -26,6 +26,7 @@ import com.rootterm.launcher.data.LinuxWindowRegistry
 import com.rootterm.launcher.data.ServiceAutostartDatabase
 import com.rootterm.launcher.shell.AndroidBridgeServer
 import com.rootterm.launcher.shell.DebianChrootManager
+import com.rootterm.launcher.shell.InstallProfile
 import com.rootterm.launcher.shell.ShellManager
 import com.rootterm.launcher.shell.ShellMode
 import com.rootterm.launcher.shell.ShizukuManager
@@ -445,14 +446,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 }
                 refreshApps(force = true)
             } else {
-                val prefs = getApplication<Application>().getSharedPreferences("provisioning", 0)
-                if (debianManager.isArm64Device() && !prefs.getBoolean("attempted", false)) {
-                    prefs.edit { putBoolean("attempted", true) }
-                    updateModeState(true, false, ShellMode.ANDROID_USER)
-                    _isVaultOpen.value = true
-                    installOffline(firstLaunch = true)
-                } else {
-                    initInitialWorkspaces(hasRoot = true, debianInstalled = false, defaultMode = ShellMode.ANDROID_ROOT)
+                initInitialWorkspaces(true, false, ShellMode.ANDROID_USER)
+                if (debianManager.isArm64Device() && !setupPrefs.getBoolean("skipped", false)) {
+                    installDebianTrixie()
                 }
             }
         }
@@ -878,29 +874,30 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 appendOperationLog("[ERROR] ${e.message}")
             } finally {
                 _operationState.update { it.copy(isRunning = false, isSuccess = success) }
-                if (install && !success && workspaceSessions.isEmpty()) {
-                    initInitialWorkspaces(true, debianManager.isInstalled(), ShellMode.ANDROID_USER)
-                }
                 operationLock.unlock()
             }
         }
     }
 
-    fun installDebianTrixie() = installOffline(firstLaunch = false)
+    private val setupPrefs by lazy { getApplication<Application>().getSharedPreferences("provisioning", 0) }
+    val showInstaller = MutableStateFlow(false)
+    fun installDebianTrixie() {
+        if (_operationState.value.isRunning) return
+        clearOperationLog()
+        showInstaller.value = true
+    }
 
-    private fun installOffline(firstLaunch: Boolean) = provision("Offline Debian ARM64", install = true) {
-        val ready = debianManager.installDebianTrixie(bridgeServer.sessionToken, ::appendOperationLog)
-        if (ready) {
-            if (firstLaunch) {
-                closeVault()
-                initializeEnvironment()
-            } else {
-                appendWorkspace(ShellMode.DEBIAN)
-                updateModeState(true, true, ShellMode.DEBIAN)
-                detectTerminals(true)
-            }
-        }
-        ready
+    fun leaveInstaller() {
+        if (_operationState.value.isRunning) return
+        showInstaller.value = false
+        setupPrefs.edit { putBoolean("skipped", true) }
+        closeVault()
+        if (_operationState.value.isSuccess == true) initializeEnvironment()
+        else if (_telemetry.value.isDebianInstalled) openVault()
+    }
+
+    fun startInstall(profile: InstallProfile, password: String) = provision("Offline Debian ARM64", install = true) {
+        debianManager.installDebianTrixie(bridgeServer.sessionToken, profile, password, ::appendOperationLog)
     }
 
     fun setupSystemd() = provision("Debian systemd") {

@@ -1,6 +1,18 @@
-# RootTermLauncher 1.3.0 — instalasi Debian offline
+# Scara Linterm 1.3.0 Beta 1 — release signing dan instalasi terpandu
 
-**Status terkini** — Build debug dan release berhasil. 15 tes unit lulus dan Lint debug maupun release tidak menemukan masalah. APK debug dapat dipasang untuk uji. Artefak release belum ditandatangani. [Petunjuk dan batas kompatibilitas](tools/offline/README.md).
+**Status terkini** — APK release versionCode 4 memakai sertifikat Scara Linterm. Instalasi bersih melalui UI Android berhasil di POCO X6 Pro, termasuk profil non-default. Sebanyak 18 tes unit lulus dan Lint debug serta release bersih. Hasil lama di bawah dipertahankan sebagai riwayat.
+
+| ID | Prioritas | Status |
+|---|---|---|
+| RT-48 | P1 | Signing permanen diterapkan. APK debug harus dicopot sebelum migrasi. Cadangkan data dan pilih HOME alternatif terlebih dahulu. Kunci privat dan sandi tidak masuk Git. |
+| RT-49 | P1 | Pemasang delapan tahap EN/ID teruji pada Android. Tahap penyimpanan memakai direktori internal dan opsi bind Android. Tidak ada format partisi. Uji dengan akun khusus, zona Asia/Jakarta, keyboard US, sudo dan mount Android nonaktif. |
+| RT-50 | P2 | Setelah instalasi, systemd PID 1 privat dan dbus.socket aktif, tanpa unit gagal. Audit dpkg bersih. Kitty, Zsh dan btop berjalan. Init Android tetap init dan SELinux Enforcing. |
+| RT-51 | P2 | Terverifikasi. Tampilan kernel kini sama dengan uname -r pada perangkat walaupun /boot Debian kosong. |
+| RT-52 | P2 | Bridge sempat gagal menemukan root saat file su tidak terlihat melalui stat. Sesudah memakai su yang lolos pemeriksaan uid=0, pm path kembali berhasil dari akun Debian biasa. |
+| RT-53 | P2 | Setiap folder Git memiliki README. Task prepareScaraResources mengecualikan Markdown dari res karena AAPT menolak file tersebut. |
+| RT-54 | P2 | Pengujian lanjut diperlukan untuk sandi sudo, wilayah dan keyboard lain, variasi ROM, serta root manager lain. |
+
+## Riwayat build debug 1.3.0
 
 ## Pengujian instalasi bersih pada POCO X6 Pro
 
@@ -9,7 +21,7 @@
 | RT-44 | P1 | Diperbaiki. Installer membawa basis Trixie ARM64 dan 207 paket dengan checksum terverifikasi. Instalasi aset APK di direktori sementara terpisah tanpa jaringan berlangsung 72 detik. Audit dpkg bersih. Arsip dalam APK debug dan release identik dengan aset sumber. |
 | RT-45 | P1 | Diperbaiki pada uji terisolasi. Rootfs memerlukan bind mount privat sebelum unshare. systemd menjadi PID 1, rootterm.target dan dbus.socket aktif. Aturan runtime melewati systemd-modules-load saat berjalan di container. Uji ulang tidak menampilkan unit gagal. Init Android dan SELinux Enforcing dipertahankan. |
 | RT-46 | P2 | Implementasi otomatis saat aplikasi pertama kali dibuka dengan root. Akun lokal user dan hostname rootterm tersedia. Kitty berhasil menjalankan Zsh pada X11 di rootfs bersih. Pengujian memakai installer dan skrip terisolasi, belum mencakup alur UI instalasi baru pada Android lain. Debian yang sudah ada tidak ditimpa. |
-| RT-47 | P1 | Terbuka untuk distribusi publik. Siapkan kunci rilis tetap dan tinjau izin bridge root, lisensi serta distribusi sumber paket. Uji dari APK bertanda tangan di beberapa implementasi root dan kernel. |
+| RT-47 | P1 | Kunci rilis permanen sudah dibuat pada build berikutnya. Tetap tinjau izin bridge root, lisensi serta distribusi sumber paket. Uji berikutnya perlu mencakup implementasi root dan kernel lain. |
 
 Direktori uji dan cgroup sementara dibersihkan. Debian utama beserta snapd tetap berjalan. Tidak ada penggantian APK launcher utama selama uji instalasi bersih ini.
 

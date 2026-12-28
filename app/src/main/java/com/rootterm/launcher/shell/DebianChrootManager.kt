@@ -95,9 +95,12 @@ class DebianChrootManager(private val context: Context) {
 
             # Android's /dev may have no shm directory after boot. debian-init.sh
             # creates both devpts and shm only inside its private /dev.
-            is_mounted $storageMount || mount -o bind "$storageSource" $storageMount
+            if [ ! -f "$ROOTFS_DIR/etc/rootterm_private_storage" ]; then
+                is_mounted $storageMount || mount -o bind "$storageSource" $storageMount
+                is_mounted $storageMount || exit 1
+            fi
 
-            for dir in "$ROOTFS_DIR" "$ROOTFS_DIR/proc" "$ROOTFS_DIR/sys" "$ROOTFS_DIR/dev" "$storageMount"; do
+            for dir in "$ROOTFS_DIR" "$ROOTFS_DIR/proc" "$ROOTFS_DIR/sys" "$ROOTFS_DIR/dev"; do
                 is_mounted "${d}dir" || { echo "Missing mount: ${d}dir"; exit 1; }
             done
             set +e
@@ -777,6 +780,9 @@ for i in 1 2 3 4 5 6 7 8 9 10; do
 done
 
 kill -0 "${d}vnc_pid" && ${listenCheck(hexPort)} || exit 1
+if [ -f /etc/rootterm_keyboard ]; then
+    setxkbmap -layout "${d}(cat /etc/rootterm_keyboard)" || true
+fi
 nohup dbus-launch --exit-with-session openbox --config-file "$guiHome/.config/openbox/rc-app.xml" </dev/null >/tmp/openbox_${displayNum}.log 2>&1 &
 sleep 0.3
 
@@ -892,7 +898,8 @@ RT_GUI
         }
     }
 
-    suspend fun installDebianTrixie(bridgeToken: String, onProgress: (String) -> Unit): Boolean = withContext(Dispatchers.IO) {
+    suspend fun installDebianTrixie(bridgeToken: String, profile: InstallProfile, password: String, onProgress: (String) -> Unit): Boolean = withContext(Dispatchers.IO) {
+        profile.problem(password)?.let { error(it) }
         check(isArm64Device()) { "Debian requires ARM64" }
         check(runRootQuiet(installGuard(ROOTFS_DIR))) { "Existing Debian directory or access denied. No files replaced." }
         check(runRootQuiet("test -e /sys/fs/cgroup/cgroup.controllers && test -x /system/bin/unshare")) {
@@ -912,10 +919,11 @@ RT_GUI
                 "Debian archive checksum mismatch"
             }
             val installer = context.assets.open("install-offline.sh").bufferedReader().use { it.readText() }
-            val script = "set -- '${archive.absolutePath}' '$ROOTFS_DIR'\n$installer"
+                .replace("# PERSONALIZE_SCRIPT", context.assets.open("personalize.sh").bufferedReader().use { it.readText() })
+            val script = "set -- '${archive.absolutePath}' '$ROOTFS_DIR' ${profile.arguments()}\n$installer"
             val su = ShellManager.findSuPath() ?: "su"
             onProgress("Installing Debian, systemd and Kitty offline. Keep the launcher open.")
-            val (ok, output) = runBounded(ProcessBuilder(su, "-mm", "-c", script), 900_000)
+            val (ok, output) = runBounded(ProcessBuilder(su, "-mm", "-c", script), 900_000, inputLine = password)
             output.lines().filter(String::isNotBlank).forEach(onProgress)
             check(ok && isInstalled()) { "Offline installation failed. Check the log and retry in Vault." }
         } finally {

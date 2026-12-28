@@ -19,6 +19,9 @@ test -x "$root/usr/bin/bash"
 test -x "$root/usr/bin/unshare"
 test -s "$root/etc/passwd"
 mkdir "$root/host-dev"
+cat >"$root/opt/personalize.sh" <<'PERSONALIZE'
+# PERSONALIZE_SCRIPT
+PERSONALIZE
 echo "Configuring systemd, X11, Kitty and terminal tools offline..."
 /system/bin/unshare -m /system/bin/sh -ec '
     mount -o private none /data
@@ -27,10 +30,10 @@ echo "Configuring systemd, X11, Kitty and terminal tools offline..."
     mount -o bind /dev "$1/host-dev"
     exec chroot "$1" /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME=/root LANG=C.UTF-8 \
         /usr/bin/unshare --fork --pid --mount --uts --ipc --net --propagation private --mount-proc \
-        /bin/bash /opt/offline-bootstrap.sh
-' rootterm "$root" >"$stage/setup.log" 2>&1 || { tail -15 "$stage/setup.log"; exit 1; }
+        /bin/bash /opt/personalize.sh "$2" "$3" "$4" "$5" "$6"
+' rootterm "$root" "$3" "$4" "$5" "$6" "$7" >"$stage/setup.log" 2>&1 || { tail -15 "$stage/setup.log"; exit 1; }
 test -f "$root/etc/rootterm_configured_v3"
-rm -f "$root/opt/offline-bootstrap.sh"
+rm -f "$root/opt/offline-bootstrap.sh" "$root/opt/personalize.sh"
 chmod 755 "$root"
 [ ! -e "$target" ] && [ ! -L "$target" ] || exit 1
 mv -nT "$root" "$target"

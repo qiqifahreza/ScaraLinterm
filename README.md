@@ -13,7 +13,7 @@
 Scara Linterm turns your Android home screen into a terminal workspace. Start in Kitty, switch to an Android shell, then open a Linux GUI app in its own window. Your original terminal stays where you left it.
 
 > [!IMPORTANT]
-> **1.3.0 is a beta for testing.** The bundled Debian environment needs a rooted ARM64 phone with Android 12 or later. The test APK is debug-signed. Use a device you can recover and keep your existing launcher installed.
+> **1.3.0 is a beta for testing.** The bundled Debian environment needs a rooted ARM64 phone with Android 12 or later. The beta APK now uses the permanent release certificate. Use a device you can recover and keep your existing launcher installed.
 
 ## One phone, three workspaces
 
@@ -25,16 +25,26 @@ Scara Linterm turns your Android home screen into a terminal workspace. Start in
 | **WS −1 · Vault** | Change the home terminal, configure your Debian account and manage supported services and autostart. |
 | **Overview** | Search Android apps and Debian desktop entries, switch workspaces and revisit running Linux windows. |
 
+## Moving from the debug beta
+
+The Android package name is unchanged but the signing certificate is new. **Back up your data before uninstalling the debug APK.** Select another Home app first. Android will not install the release over a debug-signed copy. Removing the APK clears launcher settings and can leave the old Debian directory intact. Never delete a mounted Debian directory. Existing Debian installations skip the new wizard.
+
+Release certificate SHA-256
+
+```text
+51:69:65:CA:E1:B8:B5:37:A0:09:4E:50:29:E4:26:F4:49:89:F2:42:ED:3A:E0:93:BE:5A:26:F2:1D:C3:60:DB
+```
+
 ## First launch
 
 **No computer, ADB or separate Debian download required.** The APK includes the base system and 207 packages for offline setup.
 
-1. Download [**RootTermLauncher-1.3.0-offline-debug.apk**](https://github.com/qiqifahreza/ScaraLinterm/releases/download/v1.3.0-beta.1/RootTermLauncher-1.3.0-offline-debug.apk) (about 215 MiB). [Verify SHA-256](https://github.com/qiqifahreza/ScaraLinterm/releases/download/v1.3.0-beta.1/SHA256SUMS).
+1. Download [**Scara-Linterm-1.3.0-beta.1-arm64-release.apk**](https://github.com/qiqifahreza/ScaraLinterm/releases/download/v1.3.0-beta.1/Scara-Linterm-1.3.0-beta.1-arm64-release.apk) (about 191 MiB). [Verify SHA-256](https://github.com/qiqifahreza/ScaraLinterm/releases/download/v1.3.0-beta.1/SHA256SUMS).
 2. Install and open Scara Linterm. Leave **1.5 GiB free** on internal storage after installing the APK.
-3. Grant root through your root manager. Keep the launcher open while Vault prepares Debian. An existing Debian directory is preserved.
+3. Grant root through your root manager and reopen the app if necessary. Choose your installer language, time zone, X11 keyboard layout, storage sharing, hostname and user. Review your choices before pressing **Install**.
 4. Try the terminal before selecting Scara Linterm as your default Home app. Use **Vault → User / Host Setup** to configure credentials and sudo.
 
-The initial Debian account is `user@rootterm`. Password login is locked for both user and root. If setup stops, read the Vault log and retry with **Install Offline**.
+The default is `user@rootterm`. Set an optional password to enable sudo. Root password login stays locked. Android storage sharing is off by default. If setup stops, read the Vault log and retry with **Install Offline**.
 
 ### Try it in Kitty
 
@@ -69,9 +79,11 @@ Debian runs in a chroot and shares the Android kernel. Its systemd runs as PID 1
 
 **POCO X6 Pro** · The offline installer finished in **72 seconds** in an isolated directory. Kitty ran Zsh over X11. The systemd target and D-Bus socket were active, and Android SELinux remained enforcing. Installation time varies by device.
 
-**Build checks** · 15 unit tests passed. Debug and release Android Lint reported no issues.
+**Build checks** · 18 unit tests passed. Debug and release Android Lint reported no issues.
 
-**Still testing** · First launch on clean phones, more ROMs and root managers, and account sign-in through external browsers. See the [test log and open issues](BUGS_AND_ISSUES.md).
+**Clean installation** · The eight-step Android installer completed after removing the previous app and Debian installation on POCO X6 Pro. A custom username and hostname, Jakarta time zone and US X11 layout were verified. Android storage sharing and sudo were left off.
+
+**Still testing** · Other ROMs and root managers, optional sudo credentials, additional layouts and browser sign-in. See the [test log and open issues](BUGS_AND_ISSUES.md).
 
 [Report a beta issue](https://github.com/qiqifahreza/ScaraLinterm/issues/new) with your phone model, Android version, kernel, root manager and the steps to reproduce. Remove tokens, account details and device identifiers from logs.
 
@@ -79,7 +91,7 @@ Debian runs in a chroot and shares the Android kernel. Its systemd runs as PID 1
 
 > **Versi uji dengan akses root.** Gunakan perangkat yang bisa dipulihkan, hindari akun sensitif, dan pertahankan launcher lama selama pengujian.
 
-Unduh **APK debug** di [rilis beta](https://github.com/qiqifahreza/ScaraLinterm/releases/tag/v1.3.0-beta.1). Pasang, buka, lalu izinkan root. Sisakan ruang internal 1,5 GiB dan biarkan Vault terbuka sampai instalasi selesai. Debian dan Kitty sudah ada di APK. Arsip `.tgz` terpisah hanya untuk pengembang.
+Jika menggunakan APK debug lama, cadangkan data, pilih launcher lain dan copot APK lama terlebih dahulu karena sertifikat berubah. Unduh **APK release** di [rilis beta](https://github.com/qiqifahreza/ScaraLinterm/releases/tag/v1.3.0-beta.1). Pasang, buka, lalu izinkan root. Sisakan ruang internal 1,5 GiB dan pilih bahasa pemasang, zona waktu, keyboard, penyimpanan serta akun. Periksa ringkasan sebelum menekan **Pasang**. Debian dan Kitty sudah ada di APK. Arsip `.tgz` terpisah hanya untuk pengembang.
 
 Coba terminal sebelum menjadikannya launcher utama. Untuk mengatur akun, buka **Vault → User / Host Setup**. Baca [panduan instalasi offline](tools/offline/README.md) untuk persyaratan kernel dan cara mencoba ulang.
 
