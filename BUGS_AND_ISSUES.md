@@ -1,3 +1,13 @@
+# Scara Linterm 1.3.0 Beta 2 — App Drawer dan penghapusan lewat Vault
+
+**Build lokal 5** — Pembaruan APK bertanda tangan di POCO X6 Pro mempertahankan inode direktori Debian, PID systemd dan akun pengguna. Lint debug dan release bersih. Pembaruan tidak memicu pemasang.
+
+| ID | Prioritas | Status |
+|---|---|---|
+| RT-55 | P2 | Diperbaiki. Kitty menggunakan ikon 256 px, UXTerm dan XTerm memakai nama mini.xterm. Pencarian lama melewatkan ukuran 256, SVG dan XPM. Keempat aplikasi Linux di drawer POCO sekarang menampilkan ikon asli. |
+| RT-56 | P1 | Vault → Uninstall menyediakan penghapusan eksplisit. Launcher utama wajib diganti dahulu. Uji batal pada POCO mempertahankan Debian. Direktori tiruan tanpa penanda dan mount asing ditolak. Penghapusan direktori tiruan yang valid mempertahankan file uji di penyimpanan bersama. Penghapusan penuh instalasi aktif tidak diuji. |
+| RT-57 | P2 | Uninstall langsung dari Setelan Android mempertahankan Debian. Setelah instalasi ulang, beri akses root lagi. Rootfs yang dikenali dipakai kembali. Profil launcher khusus Android dapat direset oleh uninstall. |
+
 # Scara Linterm 1.3.0 Beta 1 — release signing dan instalasi terpandu
 
 **Status terkini** — APK release versionCode 4 memakai sertifikat Scara Linterm. Instalasi bersih melalui UI Android berhasil di POCO X6 Pro, termasuk profil non-default. Sebanyak 18 tes unit lulus dan Lint debug serta release bersih. Hasil lama di bawah dipertahankan sebagai riwayat.

@@ -509,6 +509,16 @@ LAMPP_EOF
         autostartFailure(allowed, getServiceStatuses())
     }
 
+    suspend fun removeConfirmedInstallation(): Pair<Boolean, String> = withContext(Dispatchers.IO) {
+        mountLock.withLock {
+            displayLock.withLock {
+                configuredToken = null
+                val script = context.assets.open("remove-debian.sh").bufferedReader().use { it.readText() }
+                runBounded(ProcessBuilder(ShellManager.findSuPath() ?: "su", "-mm", "-c", script), 900_000)
+            }
+        }
+    }
+
     suspend fun stopAllManagedServices() = withContext(Dispatchers.IO) {
         val running = getServiceStatuses().filter { it.value && it.key in ServiceAutostartDatabase.ALLOWED_SERVICES }
         if (running.isNotEmpty()) systemctl("stop " + running.keys.joinToString(" ") { "$it.service" })

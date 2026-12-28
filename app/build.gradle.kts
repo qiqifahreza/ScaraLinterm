@@ -23,8 +23,8 @@ android {
         applicationId = "com.rootterm.launcher"
         minSdk = 31
         targetSdk = 37
-        versionCode = 4
-        versionName = "1.3.0-beta.1"
+        versionCode = 5
+        versionName = "1.3.0-beta.2"
     }
 
     ndkVersion = "28.2.13676358"

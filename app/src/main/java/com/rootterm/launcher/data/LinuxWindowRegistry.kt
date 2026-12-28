@@ -29,6 +29,8 @@ object LinuxWindowRegistry {
     private val _windowPreviews = MutableStateFlow<Map<Int, ImageBitmap>>(emptyMap())
     val windowPreviews: StateFlow<Map<Int, ImageBitmap>> = _windowPreviews.asStateFlow()
 
+    fun clearIconCache() = iconBitmaps.clear()
+
     fun cacheIconBitmap(key: String, bitmap: Bitmap) {
         iconBitmaps[key] = bitmap
     }

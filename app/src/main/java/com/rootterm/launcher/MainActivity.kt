@@ -154,6 +154,7 @@ class MainActivity : ComponentActivity() {
                         onRefresh = viewModel::refreshVaultStatus,
                         onRequestShizuku = { viewModel.shizukuManager.requestPermission() },
                         onInstallDebian = viewModel::installDebianTrixie,
+                        onRemoveDebian = viewModel::removeDebianAndUninstall,
                         onOpenIdentitySetup = viewModel::openIdentitySetupDialog,
                         onSetupSystemd = viewModel::setupSystemd,
                         onSetupGui = viewModel::setupGuiPackages,

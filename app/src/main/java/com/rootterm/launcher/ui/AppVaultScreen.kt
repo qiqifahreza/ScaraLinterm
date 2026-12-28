@@ -73,6 +73,7 @@ fun AppVaultScreen(
     onRefresh: () -> Unit,
     onRequestShizuku: () -> Unit,
     onInstallDebian: () -> Unit,
+    onRemoveDebian: () -> Unit,
     onOpenIdentitySetup: () -> Unit,
     onSetupSystemd: () -> Unit,
     onSetupGui: () -> Unit,
@@ -226,6 +227,10 @@ fun AppVaultScreen(
                             }
                         }
                     }
+                }
+
+                if (telemetry.isDebianInstalled && telemetry.isRootAvailable) {
+                    item { RemovalCard(!operationState.isRunning, onRemoveDebian) }
                 }
 
                 // 3. Long-Running Operation Progress Log (FR-12 / UX-05)
@@ -408,6 +413,44 @@ private fun MiniTextBtn(label: String, color: Color, onClick: () -> Unit) {
             fontFamily = FontFamily.Monospace,
             fontWeight = FontWeight.Bold,
             fontSize = 10.sp
+        )
+    }
+}
+
+@Composable
+private fun RemovalCard(enabled: Boolean, onRemove: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val confirm = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val home = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    VaultCard("UNINSTALL", ErrorRed) {
+        Text("Pembaruan mempertahankan Debian. Copot lewat Setelan Android untuk menyimpan Debian.",
+            color = Color.LightGray, fontSize = 12.sp)
+        VaultActionBtn("HAPUS DEBIAN & COPOT APLIKASI", ErrorRed, enabled = enabled) {
+            home.value = context.getSystemService(android.app.role.RoleManager::class.java)
+                .isRoleHeld(android.app.role.RoleManager.ROLE_HOME)
+            confirm.value = true
+        }
+    }
+    if (confirm.value) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirm.value = false },
+            title = { Text(if (home.value) "Pilih launcher lain dulu" else "Hapus permanen Debian?") },
+            text = {
+                Text(if (home.value) "Jadikan launcher lain sebagai Home, lalu buka Scara dan kembali ke menu ini. Belum ada data yang dihapus."
+                    else "Semua sesi akan ditutup. Akun, file home, database dan paket Debian akan dihapus sebelum dialog pencopotan Android muncul. Membatalkan dialog Android tidak bisa mengembalikan Debian. Cadangkan data dahulu.")
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton({ confirm.value = false }) { Text("Batal") }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    confirm.value = false
+                    if (home.value) context.startActivity(android.content.Intent(android.provider.Settings.ACTION_HOME_SETTINGS))
+                    else onRemove()
+                }, enabled = enabled) {
+                    Text(if (home.value) "Setelan Home" else "Hapus permanen", color = ErrorRed)
+                }
+            }
         )
     }
 }

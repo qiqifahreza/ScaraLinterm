@@ -1,11 +1,12 @@
 package com.rootterm.launcher.data
 
-import androidx.core.graphics.scale
+import java.util.Base64
+import com.rootterm.launcher.shell.runBounded
+import com.rootterm.launcher.shell.ShellManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.core.net.toUri
 import android.provider.Settings
@@ -34,13 +35,20 @@ data class LinuxAppInfo(
     val execCommand: String,
     val isTerminalApp: Boolean,
     val desktopFilePath: String,
-    val icon: ImageBitmap?
+    val icon: ImageBitmap?,
+    val iconName: String? = null
 )
 
 class AppRepository(private val context: Context) {
 
     private val androidIconCache = ConcurrentHashMap<String, ImageBitmap>()
     private val linuxIconCache = ConcurrentHashMap<String, ImageBitmap>()
+
+    fun invalidateIcons() {
+        androidIconCache.clear()
+        linuxIconCache.clear()
+        LinuxWindowRegistry.clearIconCache()
+    }
 
     suspend fun loadInstalledApps(): List<AppInfo> = withContext(Dispatchers.IO) {
         val pm = context.packageManager
@@ -62,7 +70,7 @@ class AppRepository(private val context: Context) {
             }
             val label = (if (frozen) "❄ " else "") + resolveInfo.loadLabel(pm).toString().trim().ifEmpty { pkg }
             val iconBitmap = androidIconCache[pkg] ?: try {
-                resolveInfo.loadIcon(pm).toBitmap(width = 112, height = 112).asImageBitmap().also {
+                (runCatching { resolveInfo.loadIcon(pm) }.getOrNull() ?: pm.getApplicationIcon(pkg)).toBitmap(width = 112, height = 112).asImageBitmap().also {
                     androidIconCache[pkg] = it
                 }
             } catch (_: Exception) {
@@ -112,19 +120,24 @@ class AppRepository(private val context: Context) {
             val filePath = block.substring(0, nlIndex).trim()
             val content = block.substring(nlIndex + 4)
 
-            val parsed = parseDesktopEntry(filePath, content, rootfs)
+            val parsed = parseDesktopEntry(filePath, content)
             if (parsed != null) {
                 result.add(parsed)
             }
         }
 
-        result.distinctBy { it.name.lowercase() + it.execCommand }.sortedBy { it.name.lowercase() }
+        val names = result.mapNotNull { it.iconName }.distinct().filterNot { it in linuxIconCache.keys }
+        names.chunked(24).forEach { loadIcons(it) }
+        result.map { app ->
+            val name = app.iconName ?: return@map app
+            LinuxWindowRegistry.getIconBitmap(name)?.let { LinuxWindowRegistry.cacheIconBitmap(app.desktopFilePath, it) }
+            app.copy(icon = linuxIconCache[name])
+        }.distinctBy { it.name.lowercase() + it.execCommand }.sortedBy { it.name.lowercase() }
     }
 
     private fun parseDesktopEntry(
         desktopPath: String,
-        content: String,
-        rootfs: String
+        content: String
     ): LinuxAppInfo? {
         var inDesktopEntry = false
         var name: String? = null
@@ -165,7 +178,6 @@ class AppRepository(private val context: Context) {
         val rawExec = exec?.takeIf { it.isNotBlank() } ?: return null
 
         val cleanExec = rawExec.replace(Regex("\\s+%[fFuUdDnNickvm]"), "").trim()
-        val iconBitmap = resolveLinuxIcon(iconName, desktopPath, rootfs)
 
         return LinuxAppInfo(
             id = desktopPath,
@@ -173,51 +185,35 @@ class AppRepository(private val context: Context) {
             execCommand = cleanExec,
             isTerminalApp = isTerminal,
             desktopFilePath = desktopPath,
-            icon = iconBitmap
+            icon = null,
+            iconName = iconName?.takeIf { it.isNotBlank() && it.length <= 512 }
         )
     }
 
-    private fun resolveLinuxIcon(iconName: String?, desktopPath: String, rootfs: String): ImageBitmap? {
-        if (iconName.isNullOrBlank()) return null
-        linuxIconCache[iconName]?.let {
-            LinuxWindowRegistry.getIconBitmap(iconName)?.let { bmp ->
-                LinuxWindowRegistry.cacheIconBitmap(desktopPath, bmp)
-            }
-            return it
-        }
+    private val iconRenderer by lazy {
+        context.assets.open("debian-icons.py").bufferedReader().use { it.readText() }
+    }
 
-        val d = '$'
-        val checkScript = if (iconName.startsWith("/")) {
-            "cat '$rootfs$iconName' 2>/dev/null"
-        } else {
-            """
-            for dir in "$rootfs/usr/share/icons/hicolor/128x128/apps" "$rootfs/usr/share/icons/hicolor/64x64/apps" "$rootfs/usr/share/icons/hicolor/48x48/apps" "$rootfs/usr/share/pixmaps"; do
-                for f in "${d}dir/$iconName.png" "${d}dir/$iconName.webp" "${d}dir/$iconName.jpg" "${d}dir/$iconName"; do
-                    if [ -f "${d}f" ]; then
-                        cat "${d}f"
-                        exit 0
-                    fi
-                done
-            done
-            """.trimIndent()
-        }
-
-        return try {
-            val p = ProcessBuilder("su", "-c", checkScript).start()
-            val rawBmp = BitmapFactory.decodeStream(p.inputStream)
-            p.waitFor()
-            rawBmp?.let {
-                val scaled = if (it.width > 128 || it.height > 128) {
-                    it.scale(112, 112, true)
-                } else {
-                    it
-                }
-                LinuxWindowRegistry.cacheIconBitmap(iconName, scaled)
-                LinuxWindowRegistry.cacheIconBitmap(desktopPath, scaled)
-                scaled.asImageBitmap().also { img -> linuxIconCache[iconName] = img }
-            }
-        } catch (_: Exception) {
-            null
+    private fun loadIcons(names: List<String>) {
+        val encoded = names.joinToString(" ") { Base64.getEncoder().encodeToString(it.toByteArray()) }
+        // No desktop entry values are interpreted by the privileged shell.
+        val script = """
+${DebianChrootManager.ENTER} /usr/bin/env -i PATH=/usr/bin:/bin LANG=C.UTF-8 /usr/sbin/runuser -u nobody -- /usr/bin/python3 -I - <<'RT_ICONS'
+$iconRenderer
+icons('$encoded')
+RT_ICONS
+"""
+        val output = runCatching {
+            runBounded(ProcessBuilder(ShellManager.findSuPath() ?: "su", "-mm", "-c", script),
+                timeoutMs = 12000, limit = 5 * 1024 * 1024).second
+        }.getOrNull() ?: return
+        output.lineSequence().forEach { line ->
+            val index = line.substringBefore(' ').toIntOrNull() ?: return@forEach
+            val name = names.getOrNull(index) ?: return@forEach
+            val data = runCatching { Base64.getDecoder().decode(line.substringAfter(' ')) }.getOrNull() ?: return@forEach
+            val bitmap = BitmapFactory.decodeByteArray(data, 0, data.size) ?: return@forEach
+            LinuxWindowRegistry.cacheIconBitmap(name, bitmap)
+            linuxIconCache[name] = bitmap.asImageBitmap()
         }
     }
 

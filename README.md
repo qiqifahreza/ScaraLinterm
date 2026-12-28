@@ -6,7 +6,7 @@
 
 **Open your phone to a shell. Keep Android apps and Linux windows one swipe away.**
 
-[Download the beta](https://github.com/qiqifahreza/ScaraLinterm/releases/tag/v1.3.0-beta.1) · [First launch](#first-launch) · [Build](#build-from-source) · [Bahasa Indonesia](#mulai-dalam-bahasa-indonesia)
+[Download Beta 2](https://github.com/qiqifahreza/ScaraLinterm/releases/tag/v1.3.0-beta.2) · [First launch](#first-launch) · [Build](#build-from-source) · [Bahasa Indonesia](#mulai-dalam-bahasa-indonesia)
 
 </div>
 
@@ -25,6 +25,14 @@ Scara Linterm turns your Android home screen into a terminal workspace. Start in
 | **WS −1 · Vault** | Change the home terminal, configure your Debian account and manage supported services and autostart. |
 | **Overview** | Search Android apps and Debian desktop entries, switch workspaces and revisit running Linux windows. |
 
+## What’s new in Beta 2
+
+**Already running signed Beta 1?** Install Beta 2 directly over it. Your Debian account, packages and files stay in place. On the POCO X6 Pro, systemd kept running through the update.
+
+- **App drawer** now finds more Linux icons, including Kitty, XTerm and UXTerm, and supports PNG, SVG and XPM.
+- **Vault → Uninstall** lets you remove Debian before uninstalling Scara. Switch your Home app first and back up your files. Cancelling the final Android dialog cannot restore Debian.
+- **Keeping Debian?** Uninstall through Android Settings. Reinstall Scara and grant root to reuse an intact installation.
+
 ## Moving from the debug beta
 
 The Android package name is unchanged but the signing certificate is new. **Back up your data before uninstalling the debug APK.** Select another Home app first. Android will not install the release over a debug-signed copy. Removing the APK clears launcher settings and can leave the old Debian directory intact. Never delete a mounted Debian directory. Existing Debian installations skip the new wizard.
@@ -39,12 +47,23 @@ Release certificate SHA-256
 
 **No computer, ADB or separate Debian download required.** The APK includes the base system and 207 packages for offline setup.
 
-1. Download [**Scara-Linterm-1.3.0-beta.1-arm64-release.apk**](https://github.com/qiqifahreza/ScaraLinterm/releases/download/v1.3.0-beta.1/Scara-Linterm-1.3.0-beta.1-arm64-release.apk) (about 191 MiB). [Verify SHA-256](https://github.com/qiqifahreza/ScaraLinterm/releases/download/v1.3.0-beta.1/SHA256SUMS).
+1. Download [**Scara-Linterm-1.3.0-beta.2-arm64-release.apk**](https://github.com/qiqifahreza/ScaraLinterm/releases/download/v1.3.0-beta.2/Scara-Linterm-1.3.0-beta.2-arm64-release.apk) (about 191 MiB). [Verify SHA-256](https://github.com/qiqifahreza/ScaraLinterm/releases/download/v1.3.0-beta.2/SHA256SUMS).
 2. Install and open Scara Linterm. Leave **1.5 GiB free** on internal storage after installing the APK.
 3. Grant root through your root manager and reopen the app if necessary. Choose your installer language, time zone, X11 keyboard layout, storage sharing, hostname and user. Review your choices before pressing **Install**.
 4. Try the terminal before selecting Scara Linterm as your default Home app. Use **Vault → User / Host Setup** to configure credentials and sudo.
 
 The default is `user@rootterm`. Set an optional password to enable sudo. Root password login stays locked. Android storage sharing is off by default. If setup stops, read the Vault log and retry with **Install Offline**.
+
+### Updates, reinstalls and removal
+
+| Action | What happens to Debian |
+| --- | --- |
+| Update with the same signing key | Keeps the existing installation, home directory and packages. |
+| Uninstall from Android Settings | Removes the app and its local preferences. Debian remains in `/data/local/debian-trixie`. Grant root again after reinstalling to reuse a valid installation. |
+| Remove both from Vault (build 5+) | Select another Home app first. In Vault, choose **Hapus Debian & copot aplikasi**. Back up your files and confirm permanent deletion. Android asks to uninstall the app **after** Debian has been removed. |
+
+> [!WARNING]
+> Cancelling the final Android dialog leaves the launcher installed with Debian already removed. If cleanup stops on a busy or unknown mount, do not manually delete the directory. Close sessions and inspect the Vault log.
 
 ### Try it in Kitty
 
@@ -91,7 +110,11 @@ Debian runs in a chroot and shares the Android kernel. Its systemd runs as PID 1
 
 > **Versi uji dengan akses root.** Gunakan perangkat yang bisa dipulihkan, hindari akun sensitif, dan pertahankan launcher lama selama pengujian.
 
-Jika menggunakan APK debug lama, cadangkan data, pilih launcher lain dan copot APK lama terlebih dahulu karena sertifikat berubah. Unduh **APK release** di [rilis beta](https://github.com/qiqifahreza/ScaraLinterm/releases/tag/v1.3.0-beta.1). Pasang, buka, lalu izinkan root. Sisakan ruang internal 1,5 GiB dan pilih bahasa pemasang, zona waktu, keyboard, penyimpanan serta akun. Periksa ringkasan sebelum menekan **Pasang**. Debian dan Kitty sudah ada di APK. Arsip `.tgz` terpisah hanya untuk pengembang.
+**Dari Beta 1 bertanda tangan resmi?** Langsung pasang Beta 2 tanpa mencopot aplikasi. Akun, paket, dan berkas Debian tetap tersedia. Ikon Kitty, XTerm, dan UXTerm kini muncul di laci aplikasi.
+
+Untuk mempertahankan Debian saat mencopot aplikasi, gunakan Setelan Android. Untuk menghapus keduanya, cadangkan data, pilih launcher lain, lalu buka **Vault → Uninstall → Hapus Debian & copot aplikasi**. Membatalkan dialog terakhir Android tidak mengembalikan Debian yang sudah dihapus.
+
+Jika menggunakan APK debug lama, cadangkan data, pilih launcher lain dan copot APK lama terlebih dahulu karena sertifikat berubah. Unduh **APK release** di [rilis beta](https://github.com/qiqifahreza/ScaraLinterm/releases/tag/v1.3.0-beta.2). Pasang, buka, lalu izinkan root. Sisakan ruang internal 1,5 GiB dan pilih bahasa pemasang, zona waktu, keyboard, penyimpanan serta akun. Periksa ringkasan sebelum menekan **Pasang**. Debian dan Kitty sudah ada di APK. Arsip `.tgz` terpisah hanya untuk pengembang.
 
 Coba terminal sebelum menjadikannya launcher utama. Untuk mengatur akun, buka **Vault → User / Host Setup**. Baca [panduan instalasi offline](tools/offline/README.md) untuk persyaratan kernel dan cara mencoba ulang.
 
@@ -107,7 +130,7 @@ The large Debian archive is attached to the beta release. Download it once after
 ```sh
 git clone https://github.com/qiqifahreza/ScaraLinterm.git
 cd ScaraLinterm
-gh release download v1.3.0-beta.1 --pattern debian-arm64.tgz --dir app/src/main/assets
+gh release download v1.3.0-beta.2 --pattern debian-arm64.tgz --dir app/src/main/assets
 echo 'fb6a741b8ebdb8895454616bc74aabf9b39d0f440b9255dc7519198f6865118b  app/src/main/assets/debian-arm64.tgz' | sha256sum -c -
 ./gradlew testDebugUnitTest lintDebug assembleDebug
 ```

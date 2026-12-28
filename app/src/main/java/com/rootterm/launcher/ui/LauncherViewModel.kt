@@ -663,6 +663,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val now = System.currentTimeMillis()
         if (!force && _androidApps.value.isNotEmpty() && (now - lastAppRefreshTime) < 15_000L) return
         lastAppRefreshTime = now
+        if (force) appRepository.invalidateIcons()
         viewModelScope.launch {
             _androidApps.value = appRepository.loadInstalledApps()
             if (_telemetry.value.isRootAvailable && debianManager.isInstalled()) {
@@ -898,6 +899,26 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun startInstall(profile: InstallProfile, password: String) = provision("Offline Debian ARM64", install = true) {
         debianManager.installDebianTrixie(bridgeServer.sessionToken, profile, password, ::appendOperationLog)
+    }
+
+    fun removeDebianAndUninstall() = provision("Remove Debian") {
+        val app = getApplication<Application>()
+        val roles = app.getSystemService(android.app.role.RoleManager::class.java)
+        check(!roles.isRoleHeld(android.app.role.RoleManager.ROLE_HOME)) { "Select another Home app first" }
+        appendOperationLog("Closing sessions and detaching Android storage…")
+        embeddedKitty.value = null
+        fishActive = false
+        homeTerminal.value = "TTY"
+        initInitialWorkspaces(true, true, ShellMode.ANDROID_USER)
+        val (ok, reason) = debianManager.removeConfirmedInstallation()
+        check(ok) { reason.ifBlank { "Cleanup stopped. Reopen the launcher and check Debian mounts." } }
+        setupPrefs.edit { putBoolean("skipped", true) }
+        LinuxWindowRegistry.clearAll()
+        _linuxApps.value = emptyList()
+        updateModeState(true, false, ShellMode.ANDROID_USER)
+        appendOperationLog("Debian removed. Confirm Android uninstall.")
+        appRepository.uninstallApp(app.packageName)
+        true
     }
 
     fun setupSystemd() = provision("Debian systemd") {

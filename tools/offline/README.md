@@ -11,7 +11,7 @@ Pasang APK, buka launcher, izinkan root dan ikuti delapan tahap pemasang dan bia
 
 ## Untuk pemelihara
 
-Setelah clone, unduh debian-arm64.tgz dari rilis v1.3.0-beta.1 ke app/src/main/assets/ sesuai petunjuk README utama. Ekstensi tgz mempertahankan data gzip saat pengemasan Android. Untuk memeriksa ulang, bandingkan SHA-256 aset sumber dengan hasil ekstraksi APK dan konstanta DebianChrootManager.SHA256. Verifikasi menggunakan versi Python 3.11+ dan Gradle wrapper proyek.
+Setelah clone, unduh debian-arm64.tgz dari rilis v1.3.0-beta.2 ke app/src/main/assets/ sesuai petunjuk README utama. Ekstensi tgz mempertahankan data gzip saat pengemasan Android. Untuk memeriksa ulang, bandingkan SHA-256 aset sumber dengan hasil ekstraksi APK dan konstanta DebianChrootManager.SHA256. Verifikasi menggunakan versi Python 3.11+ dan Gradle wrapper proyek.
 
 Basis bersih berasal dari [Termux proot-distro v4.26.0](https://github.com/termux/proot-distro/releases/download/v4.26.0/debian-trixie-aarch64-pd-v4.26.0.tar.xz). SHA-256 tersemat di pack.py. Indeks paket Debian trixie/main ARM64 21 November 2026 diverifikasi dengan kunci arsip Debian dari basis tersebut. Daftar URI berasal dari apt-get --print-uris --no-install-recommends pada basis bersih. fetch.py hanya menerima indeks tersemat dan memeriksa SHA-256 setiap paket. Tidak ada file dari instalasi Debian pengguna dalam arsip.
 
