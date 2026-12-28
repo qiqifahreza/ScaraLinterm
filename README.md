@@ -6,7 +6,7 @@
 
 **Open your phone to a shell. Keep Android apps and Linux windows one swipe away.**
 
-[Download Beta 2](https://github.com/qiqifahreza/ScaraLinterm/releases/tag/v1.3.0-beta.2) · [First launch](#first-launch) · [Build](#build-from-source) · [Bahasa Indonesia](#mulai-dalam-bahasa-indonesia)
+[Download Beta 2](https://github.com/qiqifahreza/ScaraLinterm/releases/tag/v1.3.0-beta.2) · [First launch](#first-launch) · [Upgrading from the debug beta](#moving-from-the-debug-beta) · [Build](#build-from-source) · [Bahasa Indonesia](#mulai-dalam-bahasa-indonesia)
 
 </div>
 
